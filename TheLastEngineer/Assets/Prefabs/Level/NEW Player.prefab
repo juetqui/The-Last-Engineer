@@ -21376,6 +21376,8 @@ GameObject:
   - component: {fileID: 6683576638757940908}
   - component: {fileID: 8574516957212888696}
   - component: {fileID: 6980368401085771060}
+  - component: {fileID: 4327290647291584484}
+  - component: {fileID: 2866136229146618650}
   m_Layer: 8
   m_Name: Point Light
   m_TagString: Untagged
@@ -21392,7 +21394,7 @@ Transform:
   m_GameObject: {fileID: 4701801257064188555}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5, z: 0}
+  m_LocalPosition: {x: 0, y: 4, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -21408,9 +21410,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 2
-  m_Color: {r: 0.7725491, g: 0.46274513, b: 0.3254902, a: 1}
-  m_Intensity: 5
-  m_Range: 100
+  m_Color: {r: 0.14509805, g: 0.7490196, b: 0.7490196, a: 1}
+  m_Intensity: 8
+  m_Range: 30
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -21492,6 +21494,42 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!114 &4327290647291584484
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4701801257064188555}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 538497501d16d8f4e868329a62055fb9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerLightController
+  _maxIntensity: 8
+  _intensityEaseTime: 0.5
+  _intensityEaseType: 3
+  _colorEaseTime: 0.5
+  _colorEaseType: 25
+  _nodeHandler: {fileID: 3156403094411963407}
+--- !u!114 &2866136229146618650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4701801257064188555}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2008f67ad8c00dc4f90f12bfb00c8f4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LightMovement
+  _minRange: 20
+  _maxRange: 30
+  _cycleDuration: 7
+  _durationVariation: 0.1
+  _easeType: 4
+  _useUnscaledTime: 0
 --- !u!1 &4865125562126022199
 GameObject:
   m_ObjectHideFlags: 0
