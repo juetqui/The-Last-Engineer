@@ -1,0 +1,40 @@
+# TheLastEngineer/Assets/Scripts/Gameplay/Glitch/Glitcheable.cs
+
+- Glitcheable · class · L10-L321 — [DefaultExecutionOrder(-1)]
+- Priority · variable · L16-L16 — public InteractablePriority Priority => InteractablePriority.Highest;
+- Transform · variable · L17-L17 — public Transform Transform => transform;
+- RequiresHoldInteraction · variable · L18-L18 — public bool RequiresHoldInteraction => false;
+- Kind · variable · L19-L19 — public GlitchContainerKind Kind => GlitchContainerKind.Glitcheable;
+- IsPlatform · variable · L42-L42 — public bool IsPlatform => _isPlatform;
+- CurrentTarget · variable · L67-L67 — public Transform CurrentTarget => _newPosList != null && _newPosList.Count > 0 ? _newPosList[_index] : transform;
+- CurrentTargetPos · variable · L69-L69 — public Vector3 CurrentTargetPos => _newPosList != null && _newPosList.Count > 0 ? _newPosList[_index].position : transform.position;
+- CurrentTargetRot · variable · L70-L70 — public Quaternion CurrentTargetRot => _newPosList != null && _newPosList.Count > 0 ? _newPosList[_index].rotation : transform.rotation;
+- IsCorrupted · variable · L72-L72 — public bool IsCorrupted { get { return FSM.Current != IdleState; } }
+- Glitch · variable · L77-L77 — public GlitchComponent Glitch => _glitch;
+- Level · variable · L78-L78 — public GlitchState Level => _glitch.CurrentState;
+- Awake · method · L83-L132 — private void Awake()
+- Start · method · L134-L145 — private void Start()
+- Reset · method · L148-L148 — private void Reset() => GlitchContainerExclusivity.RejectIfPresent<Intangible>(this);
+- OnDestroy · method · L151-L162 — private void OnDestroy()
+- ResolveMaterials · method · L168-L175 — private void ResolveMaterials()
+- OnLevelChanged · method · L177-L177 — private void OnLevelChanged(GlitchState level) => SyncFsmWithLevel();
+- OnFsmStateChanged · method · L179-L179 — private void OnFsmStateChanged(IState state) => SyncFsmWithLevel();
+- SyncFsmWithLevel · method · L187-L203 — private void SyncFsmWithLevel()
+- Update · method · L205-L208 — private void Update()
+- Rescan · method · L210-L216 — private void Rescan()
+- HologramSwitch · method · L218-L224 — public void HologramSwitch(bool enable)
+- BeginCycle · method · L226-L229 — public void BeginCycle()
+- CanInteract · method · L234-L234 — public bool CanInteract(PlayerNodeHandler player) => false;
+- Interact · method · L236-L240 — public void Interact(PlayerNodeHandler player, out bool succeededInteraction)
+- NotifyRejected · method · L242-L242 — public void NotifyRejected() => OnInteractionRejected?.Invoke();
+- SetAlpha · method · L244-L247 — public void SetAlpha(float a)
+- GetAlpha · method · L249-L249 — public float GetAlpha() => _glitchMat != null ? Mathf.Clamp01(_glitchMat.GetFloat(AlphaId)) : 0f;
+- SetFeedbackAlpha · method · L251-L256 — public void SetFeedbackAlpha(float a)
+- SetBoolCorrupted · method · L258-L263 — public void SetBoolCorrupted(float v)
+- ApplyLayer · method · L266-L280 — private void ApplyLayer()
+- SetLayerRecursively · method · L282-L287 — private static void SetLayerRecursively(GameObject go, int layer)
+- SetParticles · method · L289-L296 — public void SetParticles(bool on, float radial)
+- PlaySfx · method · L298-L302 — public void PlaySfx(AudioClip clip)
+- SetColliders · method · L305-L309 — public void SetColliders(bool enable)
+- AdvanceToNextNode · method · L311-L315 — public void AdvanceToNextNode()
+- OnPlayerProximity · method · L317-L320 — public void OnPlayerProximity(bool inRange, PlayerController player)

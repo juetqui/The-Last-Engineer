@@ -1,0 +1,23 @@
+# TheLastEngineer/Assets/Scripts/Gameplay/Laser/Laser.cs
+
+- Laser · class · L4-L300 — public class Laser : MonoBehaviour
+- Awake · method · L44-L62 — private void Awake()
+- Start · method · L64-L72 — private void Start()
+- Update · method · L74-L126 — private void Update()
+- CastLaser · method · L128-L145 — private void CastLaser()
+- ProcessHit · method · L147-L168 — private void ProcessHit(Vector3 origin, RaycastHit hit)
+- SetLaserEnd · method · L170-L174 — private void SetLaserEnd(Vector3 start, Vector3 end)
+- PlayLaserEffect · method · L176-L182 — private void PlayLaserEffect(Vector3 pos, Vector3 normal)
+- StopLaserEffect · method · L184-L187 — private void StopLaserEffect()
+- NotifyReceptor · method · L189-L195 — private void NotifyReceptor(ILaserReceptor receptor)
+- ClearLastHit · method · L197-L203 — private void ClearLastHit()
+- GetFixedLaserPos · method · L205-L208 — private Vector3 GetFixedLaserPos()
+- LaserReceived · method · L210-L220 — public void LaserReceived()
+- LaserNotReceived · method · L222-L228 — public void LaserNotReceived()
+- CorruptionCheck · method · L230-L233 — protected virtual void CorruptionCheck()
+- CollitionCheck · method · L235-L238 — protected virtual bool CollitionCheck(RaycastHit hit)
+- SetLaserLength · method · L240-L248 — private void SetLaserLength(int targetLength)
+- UpdateDistanceSmooth · method · L250-L266 — private void UpdateDistanceSmooth()
+- GetValidLaserDistance · method · L268-L279 — private float GetValidLaserDistance(float maxDistance)
+- UpdateCurrentDist · method · L281-L288 — private void UpdateCurrentDist(float value)
+- OnDrawGizmosSelected · method · L290-L299 — private void OnDrawGizmosSelected()

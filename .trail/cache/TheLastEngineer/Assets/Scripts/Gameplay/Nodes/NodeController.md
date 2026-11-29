@@ -1,0 +1,22 @@
+# TheLastEngineer/Assets/Scripts/Gameplay/Nodes/NodeController.cs
+
+- NodeController · class · L4-L168 — public class NodeController : MonoBehaviour, IInteractable, IProximityListener
+- Priority · variable · L7-L7 — public InteractablePriority Priority => InteractablePriority.High;
+- CurrentColor · variable · L8-L8 — public Color CurrentColor { get { return _currentColor; } }
+- Transform · variable · L9-L9 — public Transform Transform => transform;
+- RequiresHoldInteraction · variable · L10-L10 — public bool RequiresHoldInteraction => false;
+- Glitch · variable · L16-L16 — public GlitchComponent Glitch => _glitch;
+- Level · variable · L17-L17 — public GlitchState Level => _glitch.CurrentState;
+- Awake · method · L43-L59 — protected void Awake()
+- Start · method · L61-L68 — protected void Start()
+- OnDestroy · method · L70-L73 — private void OnDestroy()
+- Update · method · L75-L80 — protected void Update()
+- CanInteract · method · L82-L82 — public bool CanInteract(PlayerNodeHandler playerNodeHandler) => playerNodeHandler != null && !playerNodeHandler.HasNode;
+- Interact · method · L84-L95 — public void Interact(PlayerNodeHandler playerNodeHandler, out bool succeeded)
+- Attach · method · L97-L135 — public void Attach(Vector3 newPos, Transform newParent = null, Vector3 newScale = default, bool parentIsPlayer = false, Quaternion newRot = default)
+- OnLevelChanged · method · L139-L145 — private void OnLevelChanged(GlitchState level)
+- ResolveColor · method · L147-L147 — private Color ResolveColor(GlitchState level) => GlitchPalette.Default.ColorFor(level);
+- OnPlayerProximity · method · L149-L163 — public void OnPlayerProximity(bool inRange, PlayerController player)
+- StartDesintegrateShader · method · L165-L165 — public void StartDesintegrateShader() => _nodeView.StartDisintegrate(_desintegrationShader, _desintegrationVector);
+- SetDesintegrateShader · method · L166-L166 — public void SetDesintegrateShader(float alpha) => _nodeView.SetDisintegrateAlpha(alpha);
+- StopDesintegrateShader · method · L167-L167 — public void StopDesintegrateShader() => _nodeView.StopDisintegrate(_originalShader);

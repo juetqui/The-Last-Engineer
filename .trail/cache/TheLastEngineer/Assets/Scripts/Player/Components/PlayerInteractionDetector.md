@@ -1,0 +1,24 @@
+# TheLastEngineer/Assets/Scripts/Player/Components/PlayerInteractionDetector.cs
+
+- PlayerInteractionDetector · class · L27-L435 — [RequireComponent(typeof(Rigidbody))]
+- Tracked · class · L41-L47 — private class Tracked
+- Radius · variable · L74-L85 — public float Radius
+- Center · variable · L87-L87 — private Vector3 Center => _sphere == null ? transform.position : transform.TransformPoint(_sphere.center);
+- Awake · method · L89-L92 — private void Awake()
+- Initialize · method · L94-L106 — public void Initialize(InteractableHandler handler, PlayerController player, IObstructionChecker obstruction,
+- Update · method · L114-L188 — private void Update()
+- OnTriggerEnter · method · L190-L196 — private void OnTriggerEnter(Collider other)
+- OnTriggerExit · method · L198-L204 — private void OnTriggerExit(Collider other)
+- Rescan · method · L212-L218 — public void Rescan(IInteractable interactable, Collider coll)
+- IsInRange · method · L227-L234 — public bool IsInRange(Collider coll)
+- Forget · method · L241-L253 — public void Forget(IInteractable interactable)
+- ResetTracking · method · L260-L270 — public void ResetTracking()
+- Track · method · L272-L295 — private void Track(IInteractable interactable, Collider coll)
+- Untrack · method · L297-L309 — private void Untrack(IInteractable interactable, Collider coll)
+- Register · method · L316-L328 — private void Register(IInteractable interactable, Tracked tracked, Vector3 origin)
+- Unregister · method · L330-L343 — private void Unregister(IInteractable interactable, Tracked tracked)
+- Dispatch · method · L351-L367 — private void Dispatch()
+- IsPresent · method · L374-L393 — private bool IsPresent(Tracked tracked, Vector3 center, out bool hasLiveCollider)
+- IsObstructed · method · L395-L400 — private bool IsObstructed(Vector3 origin, IInteractable interactable, Tracked tracked)
+- TryGetAimPoint · method · L409-L429 — private bool TryGetAimPoint(Vector3 origin, Tracked tracked, out Vector3 aimPoint)
+- IsDestroyed · method · L433-L434 — private static bool IsDestroyed(IInteractable interactable)
