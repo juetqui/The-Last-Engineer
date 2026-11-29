@@ -1,0 +1,38 @@
+# TheLastEngineer/Assets/Scripts/Core/Utilities/ShaderPropertyOverrides.cs
+
+- ShaderPropertyOverrides · class · L29-L415 — [ExecuteAlways]
+- OverrideType · enum · L36-L36 — public enum OverrideType { Float, Range, Color, Vector, Texture, Int }
+- ShaderOverride · class · L38-L94 — [Serializable]
+- Id · variable · L54-L65 — public int Id
+- WriteTo · method · L67-L79 — public void WriteTo(MaterialPropertyBlock mpb)
+- WriteTo · method · L81-L93 — public void WriteTo(Material material)
+- MaterialOverrideSet · class · L97-L125 — [Serializable]
+- WriteTo · method · L104-L114 — public bool WriteTo(MaterialPropertyBlock mpb)
+- WriteTo · method · L116-L122 — public void WriteTo(Material material)
+- IsActive · method · L124-L124 — private static bool IsActive(ShaderOverride o) => o != null && o.enabled && !string.IsNullOrEmpty(o.name);
+- MaterialSets · variable · L143-L143 — public List<MaterialOverrideSet> MaterialSets => _materialSets;
+- Renderer · variable · L144-L144 — public Renderer Renderer => _renderer != null ? _renderer : (_renderer = GetComponent<Renderer>());
+- Decal · variable · L145-L145 — public DecalProjector Decal => _decal != null ? _decal : (_decal = GetComponent<DecalProjector>());
+- IsDecal · variable · L147-L147 — public bool IsDecal => Renderer == null && Decal != null;
+- HasTarget · variable · L148-L148 — public bool HasTarget => Renderer != null || Decal != null;
+- IsDecalInstanceAssigned · variable · L150-L150 — public bool IsDecalInstanceAssigned => _decalInstance != null && Decal != null && _decal.material == _decalInstance;
+- OnEnable · method · L152-L161 — private void OnEnable()
+- OnDisable · method · L164-L164 — private void OnDisable() => ClearOverrides();
+- OnValidate · method · L167-L181 — private void OnValidate()
+- Apply · method · L184-L188 — public void Apply()
+- ClearOverrides · method · L191-L195 — public void ClearOverrides()
+- GetSourceMaterial · method · L201-L212 — public Material GetSourceMaterial(int materialIndex)
+- FindSet · method · L215-L222 — public MaterialOverrideSet FindSet(int materialIndex)
+- ApplyToRenderer · method · L226-L255 — private void ApplyToRenderer()
+- ClearRendererBlock · method · L257-L269 — private void ClearRendererBlock()
+- ApplyToDecal · method · L275-L311 — private void ApplyToDecal()
+- ReleaseDecalInstance · method · L314-L319 — private void ReleaseDecalInstance()
+- RestoreDecalSource · method · L321-L325 — private void RestoreDecalSource()
+- DestroyDecalInstance · method · L327-L336 — private void DestroyDecalInstance()
+- IsMemoryInstance · method · L338-L338 — private static bool IsMemoryInstance(Material material) => (material.hideFlags & HideFlags.DontSave) != 0;
+- OnBeforeSerialize · method · L344-L344 — public void OnBeforeSerialize() { }
+- OnAfterDeserialize · method · L348-L356 — public void OnAfterDeserialize()
+- DelayedApply · method · L364-L368 — private void DelayedApply()
+- RegisterSaveHooks · method · L372-L380 — [InitializeOnLoadMethod]
+- OnPlayModeStateChanged · method · L385-L404 — private static void OnPlayModeStateChanged(PlayModeStateChange state)
+- ForEachDecalIn · method · L406-L413 — private static void ForEachDecalIn(Scene scene, Action<ShaderPropertyOverrides> action)

@@ -1,0 +1,27 @@
+# TheLastEngineer/Assets/Scripts/Player/MVC/PlayerModel.cs
+
+- PlayerModel · class · L6-L266 — public class PlayerModel
+- IsDashing · variable · L36-L36 — public bool IsDashing { get { return _isDashing; } }
+- CanDash · variable · L37-L37 — public bool CanDash { get { return _canDash; } }
+- SpeedFraction · variable · L39-L39 — public float SpeedFraction => _speedFraction;
+- PlayerModel · method · L43-L60 — public PlayerModel(CharacterController cc, Transform transform, PlayerData playerData, Collider colider)
+- OnUpdate · method · L62-L72 — public Vector3 OnUpdate(Vector3 moveDir, Vector3 cameraForward, Vector3 cameraRight, float moveSpeed)
+- SetVerticalPlatform · method · L73-L83 — public void SetVerticalPlatform(bool bul)
+- MovePlayer · method · L84-L132 — private Vector3 MovePlayer(Vector3 moveDir, Vector3 cameraForward, Vector3 cameraRight)
+- StopTweens · method · L134-L137 — public void StopTweens()
+- StartTeleport · method · L139-L155 — public void StartTeleport(Vector3 teleportPos, float duration)
+- Teleport · method · L157-L160 — public bool Teleport()
+- GetHorizontalMovement · method · L162-L165 — private Vector3 GetHorizontalMovement(Vector3 moveDir)
+- HandleVerticalMovement · method · L167-L177 — private Vector3 HandleVerticalMovement()
+- UpdateCoyoteTimer · method · L179-L182 — private void UpdateCoyoteTimer()
+- OnPlatformMoving · method · L184-L187 — public void OnPlatformMoving(Vector3 displacementPerFrame)
+- CanDashWithCoyoteTime · method · L189-L192 — public bool CanDashWithCoyoteTime()
+- SetPos · method · L194-L200 — public void SetPos(Vector3 newPos)
+- SetRespawnPos · method · L202-L208 — public void SetRespawnPos(Vector3 respawnPos)
+- RotatePlayer · method · L210-L214 — public void RotatePlayer(Vector3 rotDir)
+- SetGravity · method · L216-L219 — public void SetGravity(bool setGravity)
+- SetCinematicMovement · method · L221-L225 — public void SetCinematicMovement(Vector3 direction)
+- ClearCinematicMovement · method · L227-L231 — public void ClearCinematicMovement()
+- IsInCinematicMode · method · L233-L236 — public bool IsInCinematicMode()
+- Dash · method · L238-L258 — public IEnumerator Dash(Vector3 dashDir)
+- DashCD · method · L260-L265 — public IEnumerator DashCD()

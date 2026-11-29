@@ -1,0 +1,26 @@
+# TheLastEngineer/Assets/Scripts/Gameplay/Rope/Rope.cs
+
+- Rope · class · L13-L289 — [DisallowMultipleComponent]
+- PointCount · variable · L38-L38 — public int PointCount => _segments.Count == 0 ? 0 : _segments.Count + 1;
+- Diameter · variable · L40-L40 — public float Diameter => _settings != null ? _settings.Radius * 2f : 0f;
+- Settings · variable · L42-L42 — public RopeSettings Settings => _settings;
+- SegmentCount · variable · L45-L45 — public int SegmentCount => _segments.Count;
+- GetSegment · method · L47-L47 — public Transform GetSegment(int index) => _segments[index].transform;
+- GetSegmentLength · method · L49-L49 — public float GetSegmentLength(int index) => _halfLengths[index] * 2f;
+- GetPoint · method · L51-L60 — public Vector3 GetPoint(int index)
+- Awake · method · L62-L71 — private void Awake()
+- OnDestroy · method · L73-L76 — private void OnDestroy()
+- CreateSegmentRoot · method · L80-L86 — private void CreateSegmentRoot()
+- IsValid · method · L88-L106 — private bool IsValid()
+- HasDynamicBodyAbove · method · L108-L116 — private static bool HasDynamicBodyAbove(Transform point)
+- Build · method · L118-L139 — private void Build()
+- ComputeLayout · method · L141-L150 — private Vector3[] ComputeLayout(Vector3 start, Vector3 end)
+- CreateSegment · method · L152-L183 — private Rigidbody CreateSegment(int index, Vector3 top, Vector3 bottom)
+- InstantiateSegmentObject · method · L186-L196 — private GameObject InstantiateSegmentObject(int index)
+- StretchToSegment · method · L198-L206 — private void StretchToSegment(Transform segmentTransform, float length)
+- StripPhysics · method · L209-L225 — private void StripPhysics(GameObject segmentObject)
+- LocalHalfLength · method · L227-L228 — private float LocalHalfLength(int index) =>
+- AddJoint · method · L230-L248 — private void AddJoint(Rigidbody segment, Rigidbody connected, Vector3 localAnchor, bool isEnd)
+- IgnoreSelfCollisions · method · L251-L256 — private void IgnoreSelfCollisions()
+- IgnoreCollidersAtEnd · method · L260-L267 — private void IgnoreCollidersAtEnd(CapsuleCollider endSegment, Vector3 endPoint)
+- OnDrawGizmosSelected · method · L269-L288 — private void OnDrawGizmosSelected()

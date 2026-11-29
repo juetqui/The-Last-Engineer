@@ -1,0 +1,33 @@
+# TheLastEngineer/Assets/Plugins/PrimeTween/internal/PrimeTweenInstaller.cs
+
+- PrimeTween · module · L19-L549 — namespace PrimeTween
+- PrimeTweenInstaller · class · L20-L29 — internal class PrimeTweenInstaller : ScriptableObject
+- ResetReviewRequest · method · L27-L27 — [ContextMenu(nameof(ResetReviewRequest))] void ResetReviewRequest() => ReviewRequest.ResetReviewRequest();
+- DebugReviewRequest · method · L28-L28 — [ContextMenu(nameof(DebugReviewRequest))] void DebugReviewRequest() => ReviewRequest.DebugReviewRequest();
+- InstallerInspector · class · L31-L226 — [CustomEditor(typeof(PrimeTweenInstaller), false)]
+- OnEnable · method · L44-L47 — void OnEnable()
+- CheckPluginInstalled · method · L50-L55 — static bool CheckPluginInstalled()
+- OnInspectorGUI · method · L57-L160 — public override void OnInspectorGUI()
+- installPlugin · method · L162-L179 — static void installPlugin()
+- MoveAndRenameTgzArchive · method · L181-L189 — internal static void MoveAndRenameTgzArchive()
+- RevertTgzMeta · method · L191-L202 — static void RevertTgzMeta()
+- InitOnLoad · method · L204-L223 — [InitializeOnLoadMethod]
+- FixedUpdateParameterMigration · class · L228-L283 — internal static class FixedUpdateParameterMigration
+- FindLocalScriptGuids · method · L229-L241 — internal static string[] FindLocalScriptGuids()
+- Process · method · L243-L282 — internal static bool Process(string[] scripts, bool? fixAutomatically = null)
+- ReviewRequest · class · L285-L409 — internal static class ReviewRequest
+- OnPackageUpdate · method · L290-L349 — internal static void OnPackageUpdate()
+- UNITY_2018 · variable · L351-L359 — static bool UNITY_2018
+- TryAskForReview · method · L361-L375 — static void TryAskForReview()
+- OnBeforeInstall · method · L377-L382 — internal static void OnBeforeInstall()
+- savedVersion · variable · L384-L387 — static string savedVersion
+- DisableReviewRequest · method · L389-L389 — internal static void DisableReviewRequest() => EditorPrefs.SetBool(canAskKey, false);
+- OpenReviewsURL · method · L390-L390 — internal static void OpenReviewsURL() => Application.OpenURL("https://assetstore.unity.com/packages/slug/252960#reviews");
+- ResetReviewRequest · method · L392-L396 — internal static void ResetReviewRequest()
+- DebugReviewRequest · method · L398-L403 — internal static void DebugReviewRequest()
+- log · method · L405-L408 — [System.Diagnostics.Conditional("_")]
+- InsertCallbackBug · class · L411-L548 — internal static class InsertCallbackBug
+- IsUpdatingFromVersionWithBug · method · L418-L426 — internal static bool IsUpdatingFromVersionWithBug(string prevVersionString)
+- Find · method · L428-L467 — internal static void Find()
+- FindInMethod · method · L470-L534 — static bool FindInMethod(MethodBase method)
+- isMethodWithBug · method · L536-L547 — static bool isMethodWithBug(MethodInfo method)

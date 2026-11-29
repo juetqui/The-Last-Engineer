@@ -1,0 +1,30 @@
+# TheLastEngineer/Assets/Scripts/Gameplay/Laser/MVC/LaserController.cs
+
+- LaserController · class · L4-L434 — public class LaserController : MonoBehaviour
+- StartsInitialized · variable · L48-L48 — public bool StartsInitialized => _startsInitialized;
+- EmitterState · variable · L51-L51 — public GlitchState EmitterState => _glitch != null ? _glitch.CurrentState : GlitchState.Clean;
+- Layer · variable · L54-L54 — private static LayerMask Layer => LaserData.Default.layer;
+- Awake · method · L59-L74 — private void Awake()
+- Start · method · L76-L87 — private void Start()
+- OnDestroy · method · L89-L97 — private void OnDestroy()
+- ApplyEmissionColor · method · L99-L102 — private void ApplyEmissionColor(GlitchState state)
+- Update · method · L104-L110 — private void Update()
+- CheckGlitchedBehaviour · method · L112-L116 — private void CheckGlitchedBehaviour()
+- UpdateGlitchedBehaviour · method · L118-L137 — private void UpdateGlitchedBehaviour(IState newState)
+- IdleBehaviour · method · L139-L181 — private void IdleBehaviour()
+- TransitioningBehaviour · method · L183-L213 — private void TransitioningBehaviour()
+- CheckRaycast · method · L215-L252 — private RaycastHit CheckRaycast(out Vector3 origin, out Vector3 dir, out bool didHit)
+- PassesThroughIntangibles · variable · L255-L255 — private bool PassesThroughIntangibles => _intangible != null && _intangible.IsPhased;
+- IsPhasedIntangible · method · L258-L262 — private static bool IsPhasedIntangible(Collider coll)
+- CheckCommonBehaviour · method · L264-L310 — private void CheckCommonBehaviour()
+- StartLengthTransition · method · L314-L319 — private void StartLengthTransition(float length)
+- LaserReceived · method · L321-L326 — public void LaserReceived()
+- StartLaser · method · L330-L349 — private void StartLaser()
+- ActivateBeam · method · L351-L359 — private void ActivateBeam()
+- LaserNotReceived · method · L361-L378 — public void LaserNotReceived()
+- FinishPendingLightOff · method · L380-L386 — private void FinishPendingLightOff()
+- IsLightOn · variable · L388-L388 — private bool IsLightOn => _light == null || Mathf.Approximately(_light.intensity, _lightMaxIntensity);
+- IsLightRampingUp · variable · L390-L390 — private bool IsLightRampingUp => _lightTween.isAlive && Mathf.Approximately(_lightTarget, _lightMaxIntensity);
+- TryTweenLight · method · L395-L414 — private bool TryTweenLight(float target)
+- GetLaserOrigin · method · L416-L419 — private Vector3 GetLaserOrigin()
+- OnDrawGizmos · method · L421-L433 — private void OnDrawGizmos()
