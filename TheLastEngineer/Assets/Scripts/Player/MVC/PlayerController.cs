@@ -66,6 +66,8 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     // Room camera of the last checkpoint; null keeps the live camera on respawn.
     private CinemachineCamera _checkPointCamera;
     private int _checkPointCameraPriority = RoomCameraSwitcher.DefaultActivePriority;
+    // Direction the camera looks along on respawn; zero keeps the current yaw.
+    private Vector3 _checkPointViewDirection;
     private readonly CameraBasisHold _cameraBasisHold = new CameraBasisHold();
     private Vector3 _teleportPos;
     private Coroutine _respawnRoutine;
@@ -487,16 +489,19 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     #region CheckPoint y Respawn
     public void SetCheckPointPos(Vector3 newPos)
     {
-        SetCheckPoint(newPos, null, RoomCameraSwitcher.DefaultActivePriority);
+        // No direction: the respawn keeps the camera's current yaw.
+        SetCheckPoint(newPos, null, RoomCameraSwitcher.DefaultActivePriority, Vector3.zero);
     }
 
     // roomCamera: the camera of the room the checkpoint is in; on respawn it becomes the live one.
-    // Null keeps whichever camera is live at death.
-    public void SetCheckPoint(Vector3 newPos, CinemachineCamera roomCamera, int roomCameraPriority)
+    // Null keeps whichever camera is live at death. viewDirection: where that camera looks on
+    // respawn (horizontal only); zero keeps its current yaw.
+    public void SetCheckPoint(Vector3 newPos, CinemachineCamera roomCamera, int roomCameraPriority, Vector3 viewDirection)
     {
         _checkPointPos = newPos;
         _checkPointCamera = roomCamera;
         _checkPointCameraPriority = roomCameraPriority;
+        _checkPointViewDirection = viewDirection;
     }
 
     // Pans from the pose frozen at death to the checkpoint's room camera (cut to it, then the
@@ -510,12 +515,22 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
                            && _checkPointCamera != _cameraSwitcher.ActiveCamera;
         if (!changesRoom)
         {
-            yield return dying.PanToTarget();
+            // With room cameras the pan ends looking along the checkpoint's forward; single-camera
+            // levels keep their orbit.
+            if (_cameraSwitcher == null)
+            {
+                yield return dying.PanToTarget();
+                yield break;
+            }
+
+            dying.GetFrozenPose(out var samePosition, out var sameOrientation);
+            dying.AimAlong(_checkPointViewDirection);
+            yield return dying.PanToTarget(samePosition, sameOrientation);
             yield break;
         }
 
         dying.GetFrozenPose(out var frozenPosition, out var frozenOrientation);
-        _cameraSwitcher.ActivateWithCut(_checkPointCamera, _checkPointCameraPriority);
+        _cameraSwitcher.ActivateWithCut(_checkPointCamera, _checkPointCameraPriority, _checkPointViewDirection);
 
         FollowController live = ActiveFollow;
         if (live == null) yield break;

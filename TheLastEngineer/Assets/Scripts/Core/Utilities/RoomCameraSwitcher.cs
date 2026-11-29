@@ -41,7 +41,8 @@ public class RoomCameraSwitcher : MonoBehaviour
             return;
         }
 
-        Activate(_initialCamera, _initialPriority);
+        // The scene start keeps the initial camera's authored orbit.
+        ActivateInternal(_initialCamera, _initialPriority, Vector3.zero, aim: false);
     }
 
     private void OnEnable()
@@ -56,8 +57,24 @@ public class RoomCameraSwitcher : MonoBehaviour
         _previousBlendOverride = null;
     }
 
-    /// <summary>Makes <paramref name="roomCamera"/> the live camera; the Brain blends to it.</summary>
-    public void Activate(CinemachineCamera roomCamera, int priority)
+    /// <summary>
+    /// Makes <paramref name="roomCamera"/> the live camera, its orbit first aimed along
+    /// <paramref name="viewDirection"/>, so the Brain's blend turns from the old orientation to it.
+    /// Re-activating the live camera only updates its priority (free orbit is not overridden).
+    /// </summary>
+    public void Activate(CinemachineCamera roomCamera, int priority, Vector3 viewDirection)
+    {
+        ActivateInternal(roomCamera, priority, viewDirection, aim: true);
+    }
+
+    /// <summary>Like <see cref="Activate"/>, but the Brain cuts to the camera instead of blending.</summary>
+    public void ActivateWithCut(CinemachineCamera roomCamera, int priority, Vector3 viewDirection)
+    {
+        if (roomCamera != null && roomCamera != _activeCamera) _cutTarget = roomCamera;
+        ActivateInternal(roomCamera, priority, viewDirection, aim: true);
+    }
+
+    private void ActivateInternal(CinemachineCamera roomCamera, int priority, Vector3 viewDirection, bool aim)
     {
         if (roomCamera == null)
         {
@@ -65,25 +82,26 @@ public class RoomCameraSwitcher : MonoBehaviour
             return;
         }
 
-        roomCamera.Priority = priority;
-        if (roomCamera == _activeCamera) return;
-
-        if (_activeCamera != null) _activeCamera.Priority = InactivePriority;
+        if (roomCamera == _activeCamera)
+        {
+            roomCamera.Priority = priority;
+            return;
+        }
 
         FollowController previous = ActiveFollow;
-        _activeCamera = roomCamera;
-        ActiveFollow = roomCamera.GetComponent<FollowController>();
-        if (ActiveFollow == null)
+        FollowController next = roomCamera.GetComponent<FollowController>();
+        if (next == null)
             Debug.LogWarning($"[{nameof(RoomCameraSwitcher)}] '{roomCamera.name}' has no {nameof(FollowController)}; player movement and respawn need one.", roomCamera);
+        // Before raising the priority: the Brain starts the blend on its next update.
+        else if (aim)
+            next.AimAlong(viewDirection);
 
+        if (_activeCamera != null) _activeCamera.Priority = InactivePriority;
+        roomCamera.Priority = priority;
+
+        _activeCamera = roomCamera;
+        ActiveFollow = next;
         ActiveCameraChanged?.Invoke(previous, ActiveFollow);
-    }
-
-    /// <summary>Like <see cref="Activate"/>, but the Brain cuts to the camera instead of blending.</summary>
-    public void ActivateWithCut(CinemachineCamera roomCamera, int priority)
-    {
-        if (roomCamera != null && roomCamera != _activeCamera) _cutTarget = roomCamera;
-        Activate(roomCamera, priority);
     }
 
     private CinemachineBlendDefinition OverrideBlend(

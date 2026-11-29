@@ -191,6 +191,22 @@ public class FollowController : MonoBehaviour
         _orbitalFollow.HorizontalAxis.Value = angle;
     }
     
+    /// <summary>
+    /// Turns the orbit so the camera looks along <paramref name="viewDirection"/> (horizontal only;
+    /// a direction with no horizontal part keeps the current yaw). Call it before this camera goes
+    /// live so the Brain's blend or the respawn pan does the visible turn; its own next update skips
+    /// damping from the stale pose it had while inactive.
+    /// </summary>
+    public void AimAlong(Vector3 viewDirection)
+    {
+        if (_orbitalFollow == null || _camera == null) return;
+
+        _isAnimating = false;
+        _canRotate = true;
+        _orbitalFollow.HorizontalAxis.Value = CameraYawRules.YawBehind(viewDirection, _orbitalFollow.HorizontalAxis.Value);
+        _camera.PreviousStateIsValid = false;
+    }
+
     public void GetCameraBasis(out Vector3 forward, out Vector3 right)
     {
         var yaw = this.CurrentYaw;

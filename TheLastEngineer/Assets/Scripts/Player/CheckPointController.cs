@@ -91,7 +91,8 @@ public class CheckPointController : MonoBehaviour
         if (coll.TryGetComponent(out PlayerController player) && _enabled)
         {
             GetComponentInChildren<ParticleSystem>().Play();
-            player.SetCheckPoint(_renderer.transform.position, _roomCamera, _roomCameraPriority);
+            // The camera looks along this checkpoint's forward (root transform) on respawn.
+            player.SetCheckPoint(_renderer.transform.position, _roomCamera, _roomCameraPriority, transform.forward);
             StartCoroutine(SetMaterialsCoroutine());
 
             if (_objectToActivate != null)

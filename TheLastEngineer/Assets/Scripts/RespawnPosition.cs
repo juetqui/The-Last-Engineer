@@ -10,6 +10,6 @@ public class RespawnPosition : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         if (other.TryGetComponent<PlayerController> (out PlayerController playerController))
-            playerController.SetCheckPoint(transform.position, _roomCamera, _roomCameraPriority);
+            playerController.SetCheckPoint(transform.position, _roomCamera, _roomCameraPriority, transform.forward);
     }
 }
