@@ -34,14 +34,21 @@ public class FollowController : MonoBehaviour
     private float _startObjectAngle;
     private float _targetObjectAngle;
 
-    private void Start()
+    // Own references in Awake: RoomCameraSwitcher and PlayerController may read the basis before Start.
+    private void Awake()
     {
         _camera = GetComponent<CinemachineCamera>();
         _orbitalFollow = GetComponent<CinemachineOrbitalFollow>();
+    }
+
+    private void Start()
+    {
         _player = PlayerController.Instance;
 
-        // Following resumes through PanToTarget, driven by PlayerController's respawn sequence.
+        // The live camera resumes through PanToTarget, driven by PlayerController's respawn
+        // sequence; the other room cameras resume on OnRespawned so they aren't left targetless.
         _player.OnDied += StopFollowing;
+        _player.OnRespawned += ResumeFollowing;
 
         // InputManager.Instance.cameraRight.started += RotateRight;
         // InputManager.Instance.cameraLeft.started += RotateLeft;
@@ -54,7 +61,30 @@ public class FollowController : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (_player != null) _player.OnDied -= StopFollowing;
+        if (_player == null) return;
+        _player.OnDied -= StopFollowing;
+        _player.OnRespawned -= ResumeFollowing;
+    }
+
+    private void ResumeFollowing()
+    {
+        CancelStopLooking();
+        StartFollowing();
+    }
+
+    private void CancelStopLooking()
+    {
+        if (_stopLookingRoutine == null) return;
+        StopCoroutine(_stopLookingRoutine);
+        _stopLookingRoutine = null;
+    }
+
+    /// <summary>Pose this camera is showing now (frozen on death while it doesn't follow).</summary>
+    public void GetFrozenPose(out Vector3 position, out Quaternion orientation)
+    {
+        CameraState state = _camera.State;
+        position = state.GetFinalPosition();
+        orientation = state.GetFinalOrientation();
     }
 
     private void StopFollowing()
@@ -80,16 +110,15 @@ public class FollowController : MonoBehaviour
     // framed by the composer with no leftover offset. Yield on it to wait for the pan to finish.
     public IEnumerator PanToTarget()
     {
-        if (_stopLookingRoutine != null)
-        {
-            StopCoroutine(_stopLookingRoutine);
-            _stopLookingRoutine = null;
-        }
+        GetFrozenPose(out var frozenPosition, out var frozenOrientation);
+        return PanToTarget(frozenPosition, frozenOrientation);
+    }
 
-        var frozen = _camera.State;
-        var frozenPosition = frozen.GetFinalPosition();
-        var frozenOrientation = frozen.GetFinalOrientation();
-
+    // Same pan, starting from a pose given by the caller: the respawn takes it from the camera that
+    // was live at death when the checkpoint belongs to another room's camera.
+    public IEnumerator PanToTarget(Vector3 frozenPosition, Quaternion frozenOrientation)
+    {
+        CancelStopLooking();
         StartFollowing();
 
         // Next update ignores the stale previous frame: the composer snaps the player to the

@@ -33,6 +33,16 @@ public class PlayerData : ScriptableObject
     public float MinMoveSpeedFraction => _minMoveSpeedFraction;
     public float MoveAnimBlendDampTime => _moveAnimBlendDampTime;
 
+    [Header("Room Camera Switch")]
+    [Tooltip("Al cambiar de cámara de sala, el movimiento sigue con la orientación de la cámara anterior mientras el input (0..1) quede por encima de este valor.")]
+    [SerializeField, Range(0f, 1f)] private float _cameraHoldReleaseThreshold = 0.2f;
+
+    [Tooltip("...o hasta que la dirección del input cambie más de estos grados respecto de la que tenía al cambiar de cámara.")]
+    [SerializeField, Range(0f, 180f)] private float _cameraHoldRetargetAngle = 45f;
+
+    public float CameraHoldReleaseThreshold => _cameraHoldReleaseThreshold;
+    public float CameraHoldRetargetAngle => _cameraHoldRetargetAngle;
+
     [Header("Interaction")]
     public float interactionRadius = 2.5f;
 

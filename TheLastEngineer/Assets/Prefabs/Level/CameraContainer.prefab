@@ -1,5 +1,52 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &786009696272676172
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1627141566529003407}
+  - component: {fileID: 695750483043040013}
+  m_Layer: 0
+  m_Name: Confiner Volume
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1627141566529003407
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 786009696272676172}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5665180171401787024}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &695750483043040013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 786009696272676172}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 287c526f6f5242439d8256dd9150a552, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ConfinerVolumeSet
+  _volumes:
+  - {fileID: 5848450444954042055}
+  _gizmoColor: {r: 0.2, g: 0.8, b: 1, a: 1}
 --- !u!1 &1142232106386274392
 GameObject:
   m_ObjectHideFlags: 0
@@ -280,8 +327,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2947574232500616496}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.42759758, y: 0.007888476, z: -0.0037315995, w: 0.9039271}
-  m_LocalPosition: {x: -0.3490486, y: 30, z: -19.996956}
+  m_LocalRotation: {x: 0.3362641, y: 0.016428318, z: -0.005866841, w: 0.94160616}
+  m_LocalPosition: {x: -0.3490486, y: 10, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -600,7 +647,7 @@ MonoBehaviour:
     DefaultMode: 2
   DefaultBlend:
     Style: 1
-    Time: 2
+    Time: 1
     CustomCurve:
       serializedVersion: 2
       m_Curve: []
@@ -688,7 +735,7 @@ Transform:
   m_GameObject: {fileID: 2991757187918567609}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 35, z: -25}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -713,8 +760,55 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 226.30746, y: 5, z: 65}
-  m_Center: {x: -23.153732, y: 0, z: 0}
+  m_Size: {x: 20, y: 20, z: 20}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &6944215925275603034
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3195780171042147081}
+  - component: {fileID: 8411473072783933296}
+  m_Layer: 0
+  m_Name: Room Camera Switcher
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3195780171042147081
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6944215925275603034}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 45.72793, y: -5, z: -59.01905}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5665180171401787024}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8411473072783933296
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6944215925275603034}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f36acc12ec449d198587efcedc54b16, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoomCameraSwitcher
+  _brain: {fileID: 4365425842052459406}
+  _initialCamera: {fileID: 527119400329329382}
+  _initialPriority: 10
 --- !u!1 &7066685792927453148
 GameObject:
   m_ObjectHideFlags: 0
@@ -734,7 +828,7 @@ GameObject:
   - component: {fileID: 3264980977515753682}
   - component: {fileID: 6056913794302097954}
   - component: {fileID: 5210566942833979046}
-  - component: {fileID: 1257087228627609786}
+  - component: {fileID: 432920740312455199}
   m_Layer: 0
   m_Name: CM Camera
   m_TagString: Untagged
@@ -750,7 +844,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7066685792927453148}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.42759755, y: 0.007888476, z: -0.0037315988, w: 0.90392715}
+  m_LocalRotation: {x: 0.33626407, y: 0.016428318, z: -0.0058668396, w: 0.94160616}
   m_LocalPosition: {x: -0.3490486, y: 30, z: -19.996956}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1054,7 +1148,7 @@ MonoBehaviour:
         DecelTime: 0
   PlayerIndex: -1
   AutoEnableInputs: 1
---- !u!114 &1257087228627609786
+--- !u!114 &432920740312455199
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1063,11 +1157,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 7066685792927453148}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4d75924d76b05344aa410607bc57db98, type: 3}
+  m_Script: {fileID: 11500000, guid: 3259793617dc4048a8f83ba8821b2f50, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineConfiner3D
-  BoundingVolume: {fileID: 0}
-  SlowingDistance: 0
+  m_EditorClassIdentifier: Assembly-CSharp::UnionConfiner3D
+  _volumeSet: {fileID: 695750483043040013}
+  _transitionDamping: 0.6
+  _jumpThreshold: 0.25
 --- !u!1 &8545623352203006106
 GameObject:
   m_ObjectHideFlags: 0
@@ -1098,9 +1193,11 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 3195780171042147081}
   - {fileID: 6219221731354770429}
   - {fileID: 6746367112230885245}
   - {fileID: 5051394870504857925}
+  - {fileID: 1627141566529003407}
   - {fileID: 3685943258009031147}
   - {fileID: 726772743015847167}
   m_Father: {fileID: 0}

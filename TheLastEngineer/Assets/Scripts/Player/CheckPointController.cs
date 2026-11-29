@@ -13,6 +13,11 @@ public class CheckPointController : MonoBehaviour
 
     [SerializeField] private GameObject _objectToActivate;
 
+    [Header("Room camera")]
+    [Tooltip("Optional. Camera of the room this checkpoint is in; it becomes the live camera when the player respawns here.")]
+    [SerializeField] private Unity.Cinemachine.CinemachineCamera _roomCamera;
+    [SerializeField, Min(RoomCameraSwitcher.InactivePriority)] private int _roomCameraPriority = RoomCameraSwitcher.DefaultActivePriority;
+
     private SkinnedMeshRenderer _renderer = default;
     private Light _light = default;
     private AudioSource _source = default;
@@ -86,7 +91,7 @@ public class CheckPointController : MonoBehaviour
         if (coll.TryGetComponent(out PlayerController player) && _enabled)
         {
             GetComponentInChildren<ParticleSystem>().Play();
-            player.SetCheckPointPos(_renderer.transform.position);
+            player.SetCheckPoint(_renderer.transform.position, _roomCamera, _roomCameraPriority);
             StartCoroutine(SetMaterialsCoroutine());
 
             if (_objectToActivate != null)

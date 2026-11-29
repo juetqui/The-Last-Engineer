@@ -14,7 +14,10 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     [SerializeField] private Renderer _renderer;
     [SerializeField] private ParticleSystem _walkPS, _orbitPS, _defaultPS, _corruptedPS, _teleportPS;
     [SerializeField] private AudioSource _walkSource, _fxSource;
+    [Tooltip("Camera used when the scene has no RoomCameraSwitcher (single-camera levels).")]
     [SerializeField] private FollowController _followController;
+    [Tooltip("Optional. With one camera per room, movement and respawn follow the switcher's live camera.")]
+    [SerializeField] private RoomCameraSwitcher _cameraSwitcher;
     [SerializeField] private PlayerInteractionDetector _interactionDetector;
     
     [Header("Debug")]
@@ -60,6 +63,10 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     private bool _isDead = false, _canMove = true;
 
     private Vector3 _checkPointPos;
+    // Room camera of the last checkpoint; null keeps the live camera on respawn.
+    private CinemachineCamera _checkPointCamera;
+    private int _checkPointCameraPriority = RoomCameraSwitcher.DefaultActivePriority;
+    private readonly CameraBasisHold _cameraBasisHold = new CameraBasisHold();
     private Vector3 _teleportPos;
     private Coroutine _respawnRoutine;
     private Glitcheable _lastNearestGlitcheable;
@@ -70,6 +77,9 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     public Vector3 TeleportPos {  get { return _teleportPos; } }
     public PlayerNodeHandler NodeHandler => _nodeHandler;
     public PlayerData Data => _playerData;
+
+    private FollowController ActiveFollow =>
+        _cameraSwitcher != null && _cameraSwitcher.ActiveFollow != null ? _cameraSwitcher.ActiveFollow : _followController;
 
     // Derived from the node in hand on every read (no cached copy): a phased Intangible laser lets
     // the player through only while this is true, and kills on the first raycast after it turns false.
@@ -131,6 +141,9 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
         OnDied += _input.DisableInputs;
         OnRespawned += _input.EnableInputs;
 
+        if (_cameraSwitcher != null)
+            _cameraSwitcher.ActiveCameraChanged += HandleCameraChanged;
+
         if (LevelLoader.Instance != null)
         {
             LevelLoader.Instance.OnLoading += _input.DisableInputs;
@@ -152,7 +165,7 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     private void Update()
     {
         var mv3 = GetMovement3D();
-        _followController.GetCameraBasis(out var camForward, out var camRight);
+        ResolveCameraBasis(mv3, out var camForward, out var camRight);
         var actualMovement = _model.OnUpdate(mv3, camForward, camRight, _currentSpeed);
 
         View.Walk(actualMovement, _model.SpeedFraction);
@@ -175,6 +188,9 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
         _lastNearestGlitcheable = null;
         HookInputs(false);
         _intangibility?.Disable();
+
+        if (_cameraSwitcher != null)
+            _cameraSwitcher.ActiveCameraChanged -= HandleCameraChanged;
 
         // El LevelLoader sobrevive al cambio de escena: si no desuscribimos,
         // quedan delegates apuntando a players ya destruidos.
@@ -241,7 +257,7 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
             }
             else
             {
-                _followController.GetCameraBasis(out var camForward, out var camRight);
+                ResolveCameraBasis(dashInput, out var camForward, out var camRight);
                 dashDir = (camForward * dashInput.z + camRight * dashInput.x).normalized;
             }
 
@@ -280,6 +296,31 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     }
 
     private void OnDebug() => LevelLoader.Instance.PerformDebug();
+
+    // Camera-relative basis for movement and dash: the live camera's, or the previous room camera's
+    // while the player keeps holding the direction they crossed the room trigger with.
+    private void ResolveCameraBasis(Vector3 input, out Vector3 forward, out Vector3 right)
+    {
+        FollowController follow = ActiveFollow;
+        if (follow == null)
+        {
+            forward = Vector3.forward;
+            right = Vector3.right;
+            return;
+        }
+
+        follow.GetCameraBasis(out var cameraForward, out var cameraRight);
+        _cameraBasisHold.Resolve(input, cameraForward, cameraRight,
+            _playerData.CameraHoldReleaseThreshold, _playerData.CameraHoldRetargetAngle, out forward, out right);
+    }
+
+    private void HandleCameraChanged(FollowController previous, FollowController current)
+    {
+        if (previous == null) return;
+
+        previous.GetCameraBasis(out var previousForward, out var previousRight);
+        _cameraBasisHold.OnCameraChanged(previousForward, previousRight, GetMovement3D(), _playerData.CameraHoldReleaseThreshold);
+    }
 
     private Vector3 GetMovement3D()
     {
@@ -446,7 +487,39 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     #region CheckPoint y Respawn
     public void SetCheckPointPos(Vector3 newPos)
     {
+        SetCheckPoint(newPos, null, RoomCameraSwitcher.DefaultActivePriority);
+    }
+
+    // roomCamera: the camera of the room the checkpoint is in; on respawn it becomes the live one.
+    // Null keeps whichever camera is live at death.
+    public void SetCheckPoint(Vector3 newPos, CinemachineCamera roomCamera, int roomCameraPriority)
+    {
         _checkPointPos = newPos;
+        _checkPointCamera = roomCamera;
+        _checkPointCameraPriority = roomCameraPriority;
+    }
+
+    // Pans from the pose frozen at death to the checkpoint's room camera (cut to it, then the
+    // fixed-duration respawn pan), or to the live camera when the checkpoint has none.
+    private IEnumerator PanCameraToCheckpoint()
+    {
+        FollowController dying = ActiveFollow;
+        if (dying == null) yield break;
+
+        bool changesRoom = _cameraSwitcher != null && _checkPointCamera != null
+                           && _checkPointCamera != _cameraSwitcher.ActiveCamera;
+        if (!changesRoom)
+        {
+            yield return dying.PanToTarget();
+            yield break;
+        }
+
+        dying.GetFrozenPose(out var frozenPosition, out var frozenOrientation);
+        _cameraSwitcher.ActivateWithCut(_checkPointCamera, _checkPointCameraPriority);
+
+        FollowController live = ActiveFollow;
+        if (live == null) yield break;
+        yield return live.PanToTarget(frozenPosition, frozenOrientation);
     }
 
     // A level load during the respawn cuts the sequence: no OnRespawned and no inputs back on
@@ -486,7 +559,7 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
 
         // The whole logical respawn waits for the camera pan; the death effect holds its exit
         // level meanwhile and fades out once the pan ends.
-        yield return _followController.PanToTarget();
+        yield return PanCameraToCheckpoint();
         GlitchDeathController.Instance.ReleaseHold();
 
         _respawnRoutine = null;
