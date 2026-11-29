@@ -1,6 +1,11 @@
-// Floor dither: hides the floors the player is not on, driven by globals that FloorDitherManager publishes.
+// Floor dither: hides the floors the player is not on and the DitherVolume boxes between camera and player,
+// driven by globals that FloorDitherManager publishes.
 //   _FloorCutHeights.xyz : world Y where floors 0|1, 1|2 and 2|3 meet (w unused).
 //   _FloorFade           : how hidden each floor is, 0 = visible, 1 = hidden (x = lowest floor).
+//   _DitherVolumeWorldToLocal[4] : world -> unit box ([-0.5, 0.5] per axis) of each DitherVolume slot.
+//   _DitherVolumeFade    : how hidden each volume slot is (0 = off). A pixel takes the most hidden of its
+//                          floor and every box it falls in. Globals, not material properties: the SRP
+//                          Batcher is unaffected.
 //   _FloorOccluderPass   : set to 1 by PlayerXRayFeature around its occluder depth pass, so every
 //                          floor that is even partially hidden is discarded there instead of dithered.
 // Unset globals are 0, which means every floor is visible: scenes without a manager look normal.
@@ -11,6 +16,8 @@
 float4 _FloorCutHeights;
 float4 _FloorFade;
 float _FloorOccluderPass;
+float4x4 _DitherVolumeWorldToLocal[4];
+float4 _DitherVolumeFade;
 
 // Same 4x4 Bayer thresholds as Shader Graph's Dither node, so the pattern matches the old floor shader.
 static const float FLOOR_DITHER_THRESHOLDS[16] =
@@ -30,12 +37,29 @@ float FloorDither_Fade(float worldY)
     return dot(_FloorFade, isFloor);
 }
 
+float FloorDither_VolumeFade(float3 positionWS)
+{
+    // Uniform branch (same value for every pixel): with no volume dithering, skip the matrix multiplies.
+    if (dot(_DitherVolumeFade, 1.0) <= 0.0)
+        return 0.0;
+
+    float fade = 0.0;
+    [unroll]
+    for (int i = 0; i < 4; i++)
+    {
+        float3 local = mul(_DitherVolumeWorldToLocal[i], float4(positionWS, 1.0)).xyz;
+        float inside = all(abs(local) <= 0.5) ? 1.0 : 0.0;
+        fade = max(fade, inside * _DitherVolumeFade[i]);
+    }
+    return fade;
+}
+
 // Visibility is 1 (keep) or 0 (discard). Multiply it into Alpha; opaque graphs need Alpha Clip on.
 // Only a _float version: it takes a world position, which must not drop to half precision, so the
 // Custom Function node is set to Single precision.
 void FloorDither_float(float3 PositionWS, float4 ScreenPosition, out float Visibility)
 {
-    float fade = FloorDither_Fade(PositionWS.y);
+    float fade = max(FloorDither_Fade(PositionWS.y), FloorDither_VolumeFade(PositionWS));
 
     if (_FloorOccluderPass > 0.5)
     {
