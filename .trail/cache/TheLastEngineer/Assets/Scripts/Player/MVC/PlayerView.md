@@ -1,0 +1,22 @@
+# TheLastEngineer/Assets/Scripts/Player/MVC/PlayerView.cs
+
+- PlayerView · class · L4-L226 — public class PlayerView
+- PlayerView · method · L25-L50 — public PlayerView(GameObject playerObj, Renderer renderer, ParticleSystem walkPS, ParticleSystem orbitPS, Animator animator, AudioSource walkSource, AudioSource fxSource, PlayerData playerData, ParticleSystem defaultPS, ParticleSystem corruptedPS, ParticleSystem teleportPS)
+- OnStart · method · L52-L63 — public void OnStart()
+- Walk · method · L66-L80 — public void Walk(Vector3 moveVector, float speedFraction)
+- DashSound · method · L82-L89 — public void DashSound()
+- SetAnimatorSpeed · method · L91-L94 — public void SetAnimatorSpeed(float speed)
+- UpdatePlayerMaterials · method · L96-L100 — public void UpdatePlayerMaterials(bool hasPowerUp)
+- RespawnPlayer · method · L102-L105 — public void RespawnPlayer()
+- DashChargedSound · method · L107-L110 — public void DashChargedSound()
+- DeathSound · method · L112-L116 — public void DeathSound()
+- FallSound · method · L118-L122 — public void FallSound()
+- WalkSound · method · L124-L128 — public void WalkSound()
+- PlayPS · method · L130-L138 — public void PlayPS(Color color)
+- PlayNodePS · method · L140-L163 — public void PlayNodePS(GlitchState nodeType)
+- TeleportPS · method · L165-L168 — public void TeleportPS()
+- StopPS · method · L170-L175 — public void StopPS()
+- SetParticlesLT · method · L177-L181 — private void SetParticlesLT(float minVal, float maxVal)
+- GrabNode · method · L183-L208 — public void GrabNode(bool grab, Color outlineColor)
+- PlayErrorSound · method · L210-L216 — public void PlayErrorSound(AudioClip clip)
+- PlayAudioWithRandomPitch · method · L218-L225 — private void PlayAudioWithRandomPitch(AudioSource source, AudioClip clip, float pitch = 0)

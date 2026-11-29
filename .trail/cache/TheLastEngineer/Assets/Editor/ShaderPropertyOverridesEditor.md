@@ -1,0 +1,27 @@
+# TheLastEngineer/Assets/Editor/ShaderPropertyOverridesEditor.cs
+
+- ShaderPropertyOverridesEditor · class · L12-L430 — [CustomEditor(typeof(ShaderPropertyOverrides))]
+- Target · variable · L19-L19 — private ShaderPropertyOverrides Target => (ShaderPropertyOverrides)target;
+- OnEnable · method · L21-L26 — private void OnEnable()
+- OnDisable · method · L28-L28 — private void OnDisable() => Undo.undoRedoPerformed -= OnUndoRedo;
+- OnUndoRedo · method · L30-L35 — private void OnUndoRedo()
+- OnInspectorGUI · method · L37-L75 — public override void OnInspectorGUI()
+- ApplyIfChanged · method · L77-L87 — private void ApplyIfChanged()
+- DrawSet · method · L92-L117 — private bool DrawSet(int setIndex, Material[] materials, bool isDecal)
+- DrawSetContents · method · L119-L141 — private void DrawSetContents(SerializedProperty overridesProp, int materialIndex, Material[] materials, bool isDecal)
+- DrawMaterialPopup · method · L143-L155 — private static void DrawMaterialPopup(SerializedProperty indexProp, Material[] materials)
+- ShowAddSetMenu · method · L157-L172 — private void ShowAddSetMenu(Material[] materials, bool isDecal)
+- AddSetMenuItem · method · L174-L189 — private void AddSetMenuItem(GenericMenu menu, string label, int materialIndex, bool alreadyUsed)
+- AddSet · method · L191-L200 — private void AddSet(int materialIndex)
+- FindSet · method · L202-L210 — private int FindSet(int materialIndex)
+- IsDuplicated · method · L212-L216 — private bool IsDuplicated(int setIndex, int materialIndex)
+- MaterialLabel · method · L218-L219 — private static string MaterialLabel(Material[] materials, int index) =>
+- DrawToolbar · method · L225-L248 — private void DrawToolbar(SerializedProperty overridesProp, Material material)
+- DrawOverrides · method · L250-L287 — private static void DrawOverrides(SerializedProperty overridesProp, Material material)
+- DrawValue · method · L289-L321 — private static void DrawValue(SerializedProperty element, Shader shader, int shaderIndex)
+- ShowAddMenu · method · L323-L355 — private void ShowAddMenu(SerializedProperty overridesProp, Material material)
+- IsEditable · method · L357-L363 — private static bool IsEditable(Shader shader, int index)
+- FindOverride · method · L365-L373 — private static int FindOverride(SerializedProperty overridesProp, string name)
+- AddOverride · method · L376-L387 — private static void AddOverride(SerializedProperty overridesProp, Material material, int shaderIndex)
+- CopyFromMaterial · method · L389-L414 — private static void CopyFromMaterial(SerializedProperty element, Material material)
+- ToOverrideType · method · L416-L427 — private static ShaderPropertyOverrides.OverrideType ToOverrideType(ShaderPropertyType type)

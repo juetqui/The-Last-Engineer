@@ -1,0 +1,23 @@
+# TheLastEngineer/Assets/Scripts/Utilities/LightMovement.cs
+
+- LightMovement · class · L4-L202 — [RequireComponent(typeof(Light))]
+- MinRange · variable · L25-L25 — public float MinRange => _minRange;
+- MaxRange · variable · L26-L26 — public float MaxRange => _maxRange;
+- EaseType · variable · L27-L27 — public Ease EaseType => _easeType;
+- UseDesync · variable · L32-L32 — protected virtual bool UseDesync => true;
+- ShouldAnimate · variable · L35-L35 — protected virtual bool ShouldAnimate => true;
+- OnValidate · method · L37-L45 — protected virtual void OnValidate()
+- Awake · method · L47-L50 — void Awake()
+- OnEnable · method · L52-L55 — protected virtual void OnEnable()
+- OnDisable · method · L57-L61 — void OnDisable()
+- InitializeCycle · method · L68-L85 — public void InitializeCycle()
+- ResumeOscillation · method · L92-L98 — protected void ResumeOscillation()
+- FinishCycleAtMin · method · L104-L117 — protected void FinishCycleAtMin()
+- RestartTween · method · L123-L135 — private void RestartTween()
+- CanDriveLight · method · L138-L146 — private bool CanDriveLight()
+- CaptureOriginalRange · method · L148-L154 — private void CaptureOriginalRange()
+- RestoreOriginalRange · method · L156-L162 — private void RestoreOriginalRange()
+- EvaluateRange · method · L165-L172 — public float EvaluateRange(float time)
+- ApplyRange · method · L175-L182 — public void ApplyRange(float time)
+- PreviewEase · variable · L186-L187 — private Ease PreviewEase =>
+- GetStableSeed · method · L191-L201 — private int GetStableSeed()
