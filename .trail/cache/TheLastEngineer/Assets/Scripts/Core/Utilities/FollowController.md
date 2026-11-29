@@ -1,0 +1,24 @@
+# TheLastEngineer/Assets/Scripts/Core/Utilities/FollowController.cs
+
+- FollowController · class · L7-L218 — public class FollowController : MonoBehaviour
+- CurrentYaw · variable · L30-L30 — public float CurrentYaw => _orbitalFollow.HorizontalAxis.Value;
+- Awake · method · L38-L42 — private void Awake()
+- Start · method · L44-L60 — private void Start()
+- OnDestroy · method · L62-L67 — private void OnDestroy()
+- ResumeFollowing · method · L69-L73 — private void ResumeFollowing()
+- CancelStopLooking · method · L75-L80 — private void CancelStopLooking()
+- GetFrozenPose · method · L83-L88 — public void GetFrozenPose(out Vector3 position, out Quaternion orientation)
+- StopFollowing · method · L90-L94 — private void StopFollowing()
+- StartFollowing · method · L96-L100 — private void StartFollowing()
+- StopLooking · method · L102-L107 — private IEnumerator StopLooking()
+- PanToTarget · method · L111-L115 — public IEnumerator PanToTarget()
+- PanToTarget · method · L119-L134 — public IEnumerator PanToTarget(Vector3 frozenPosition, Quaternion frozenOrientation)
+- RotateRight · method · L136-L139 — private void RotateRight(InputAction.CallbackContext context)
+- RotateLeft · method · L141-L144 — private void RotateLeft(InputAction.CallbackContext context)
+- OrientateCamera · method · L146-L157 — private void OrientateCamera(float angle)
+- Update · method · L159-L177 — private void Update()
+- EaseInOutSine · method · L179-L182 — private static float EaseInOutSine(float t)
+- UpdateObjectOrientation · method · L184-L187 — private void UpdateObjectOrientation(float angle)
+- UpdateCameraOrientation · method · L189-L192 — private void UpdateCameraOrientation(float angle)
+- AimAlong · method · L200-L208 — public void AimAlong(Vector3 viewDirection)
+- GetCameraBasis · method · L210-L217 — public void GetCameraBasis(out Vector3 forward, out Vector3 right)

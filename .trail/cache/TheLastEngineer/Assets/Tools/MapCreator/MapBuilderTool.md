@@ -1,0 +1,23 @@
+# TheLastEngineer/Assets/Tools/MapCreator/MapBuilderTool.cs
+
+- MapBuilderTool · class · L6-L752 — public class MapBuilderTool : EditorWindow
+- ShowWindow · method · L49-L53 — [MenuItem("Tools/Map Builder")]
+- OnGUI · method · L55-L289 — private void OnGUI()
+- OnEnable · method · L291-L296 — private void OnEnable()
+- OnDisable · method · L298-L303 — private void OnDisable()
+- LoadPreferences · method · L305-L323 — private void LoadPreferences()
+- SavePreferences · method · L325-L339 — private void SavePreferences()
+- CreateNewPalette · method · L341-L357 — private void CreateNewPalette()
+- OnSceneGUI · method · L359-L505 — private void OnSceneGUI(SceneView sceneView)
+- GetCurrentPrefab · method · L507-L515 — private GameObject GetCurrentPrefab()
+- RefreshGhost · method · L517-L554 — private void RefreshGhost()
+- UpdateGhostColor · method · L556-L572 — private void UpdateGhostColor(bool isValid)
+- DestroyGhost · method · L574-L581 — private void DestroyGhost()
+- GetCellWorldPositionWithOffset · method · L586-L611 — private Vector3 GetCellWorldPositionWithOffset(Vector3Int cellPosition)
+- GetPrefabCenterOffset · method · L617-L654 — private Vector3 GetPrefabCenterOffset(GameObject prefab)
+- UpdatePrefabPreview · method · L659-L671 — private void UpdatePrefabPreview(GameObject prefab)
+- DestroyPrefabPreview · method · L676-L684 — private void DestroyPrefabPreview()
+- IsCellOccupied · method · L686-L703 — private bool IsCellOccupied(Vector3Int cellPosition)
+- GetObjectAtCell · method · L705-L722 — private GameObject GetObjectAtCell(Vector3Int cellPosition)
+- DeleteAtCell · method · L724-L733 — private void DeleteAtCell(Vector3Int cellPosition)
+- PaintCube · method · L735-L751 — private void PaintCube(Vector3 finalPosition, Quaternion finalRotation, Vector3Int cellPosition)
