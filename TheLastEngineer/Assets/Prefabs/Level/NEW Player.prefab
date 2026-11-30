@@ -5231,7 +5231,9 @@ GameObject:
   - component: {fileID: 7616545465957714184}
   - component: {fileID: 6748335142693940850}
   - component: {fileID: 3930541970436255904}
+  - component: {fileID: 1457576379789494015}
   - component: {fileID: 7534376055376733778}
+  - component: {fileID: 3197974462920038397}
   m_Layer: 8
   m_Name: NEW Player
   m_TagString: Untagged
@@ -5387,6 +5389,7 @@ MonoBehaviour:
   _walkSource: {fileID: 7616545465957714184}
   _fxSource: {fileID: 6748335142693940850}
   _followController: {fileID: 0}
+  _cameraSwitcher: {fileID: 0}
   _interactionDetector: {fileID: 1046412467409411600}
   debug: 0
 --- !u!114 &3156403094411963407
@@ -5937,6 +5940,18 @@ MonoBehaviour:
     DissipationDistance: 100
     PropagationSpeed: 343
   DefaultVelocity: {x: 0, y: -1, z: 0}
+--- !u!114 &1457576379789494015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2091603815914027958}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38eeafdcdf9bb2e77cde38efbf9eab26, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueSystem.DialoguePlayerMarker
 --- !u!114 &7534376055376733778
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5958,6 +5973,40 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
+--- !u!114 &3197974462920038397
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2091603815914027958}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e79f3122985209553f3c9338b6b0a33b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueSystem.DialogueMovementBlockRelay
+  _manager: {fileID: 0}
+  _onCanMoveChanged:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1003385001025871253}
+        m_TargetAssemblyTypeName: PlayerController, Assembly-CSharp
+        m_MethodName: SetCanMove
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  _onMovementBlocked:
+    m_PersistentCalls:
+      m_Calls: []
+  _onMovementUnblocked:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &2099355323106739889
 GameObject:
   m_ObjectHideFlags: 0
