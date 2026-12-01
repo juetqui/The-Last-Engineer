@@ -27,6 +27,10 @@ public class FloorDitherManager : MonoBehaviour
     private static readonly int FadeId = Shader.PropertyToID("_FloorFade");
     private static readonly int VolumeWorldToLocalId = Shader.PropertyToID("_DitherVolumeWorldToLocal");
     private static readonly int VolumeFadeId = Shader.PropertyToID("_DitherVolumeFade");
+    // Player's floor for shaders that hide what is on other floors (QuickOutline distance fade).
+    // Published as index + 1 so an unset global (0) means "no floor manager": the rule stays off.
+    private static readonly int CurrentFloorId = Shader.PropertyToID("_FloorCurrent");
+    private const float NoCurrentFloor = 0f;
 
     [Header("Alturas de corte (Y de mundo) entre pisos, de abajo hacia arriba:\nUnderground|Base, Base|First, First|Second.")]
     [SerializeField] private float[] floorCutHeights = new float[CutCount];
@@ -85,6 +89,7 @@ public class FloorDitherManager : MonoBehaviour
 
         Shader.SetGlobalVector(CutHeightsId, BuildCutHeights());
         SetFade(TargetFade(startFloor));
+        SetCurrentFloor(startFloor);
     }
 
     private void OnEnable()
@@ -97,6 +102,7 @@ public class FloorDitherManager : MonoBehaviour
         _fadeTween.Stop();
         // Leave every floor visible so other scenes (or this one after the manager goes away) are not dithered.
         SetFade(Vector4.zero);
+        Shader.SetGlobalFloat(CurrentFloorId, NoCurrentFloor);
         ClearVolumes();
     }
 
@@ -116,6 +122,8 @@ public class FloorDitherManager : MonoBehaviour
         if (!isActiveAndEnabled) return;
 
         _fadeTween.Stop();
+        // Instant, not tweened with the dither: outlines on other floors hide as soon as the floor changes.
+        SetCurrentFloor(floor);
         var target = TargetFade(floor);
 
         if (easeDuration <= 0f)
@@ -144,6 +152,9 @@ public class FloorDitherManager : MonoBehaviour
         _currentFade = fade;
         Shader.SetGlobalVector(FadeId, fade);
     }
+
+    private static void SetCurrentFloor(FloorHeight floor) =>
+        Shader.SetGlobalFloat(CurrentFloorId, (int)floor + 1f);
 
     private Vector4 BuildCutHeights()
     {
@@ -285,10 +296,12 @@ public class FloorDitherManager : MonoBehaviour
         {
             Shader.SetGlobalVector(CutHeightsId, BuildCutHeights());
             SetFade(TargetFade(previewFloor));
+            SetCurrentFloor(previewFloor);
         }
         else
         {
             SetFade(Vector4.zero);
+            Shader.SetGlobalFloat(CurrentFloorId, NoCurrentFloor);
         }
 
         if (previewVolumesInEditor) PublishVolumePreview();

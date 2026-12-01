@@ -36,6 +36,7 @@ Shader "Custom/Outline Fill" {
 
       CGPROGRAM
       #include "UnityCG.cginc"
+      #include "OutlineDistanceFade.hlsl"
 
       #pragma vertex vert
       #pragma fragment frag
@@ -69,6 +70,9 @@ Shader "Custom/Outline Fill" {
         output.position = UnityViewToClipPos(viewPosition + viewNormal * -viewPosition.z * _OutlineWidth / 1000.0);
         output.color = _OutlineColor;
 
+        float fade = OutlineDistanceFade_Alpha();
+        output.position = OutlineDistanceFade_ClipPosition(output.position, fade);
+        output.color.a *= fade;
         return output;
       }
 

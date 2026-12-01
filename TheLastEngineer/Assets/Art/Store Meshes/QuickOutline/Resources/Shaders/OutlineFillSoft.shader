@@ -51,6 +51,7 @@ Shader "Custom/Outline Fill Soft" {
 
       CGPROGRAM
       #include "UnityCG.cginc"
+      #include "OutlineDistanceFade.hlsl"
       #pragma vertex vert
       #pragma fragment frag
 
@@ -88,6 +89,9 @@ Shader "Custom/Outline Fill Soft" {
         output.color     = _OutlineColor;
         output.color.rgb *= _GlowIntensity;
         output.color.a   *= 0.08;   // capa exterior: casi transparente
+        float fade = OutlineDistanceFade_Alpha();
+        output.position = OutlineDistanceFade_ClipPosition(output.position, fade);
+        output.color.a *= fade;
         return output;
       }
 
@@ -113,6 +117,7 @@ Shader "Custom/Outline Fill Soft" {
 
       CGPROGRAM
       #include "UnityCG.cginc"
+      #include "OutlineDistanceFade.hlsl"
       #pragma vertex vert
       #pragma fragment frag
 
@@ -150,6 +155,9 @@ Shader "Custom/Outline Fill Soft" {
         output.color     = _OutlineColor;
         output.color.rgb *= _GlowIntensity;
         output.color.a   *= 0.15;
+        float fade = OutlineDistanceFade_Alpha();
+        output.position = OutlineDistanceFade_ClipPosition(output.position, fade);
+        output.color.a *= fade;
         return output;
       }
 
@@ -175,6 +183,7 @@ Shader "Custom/Outline Fill Soft" {
 
       CGPROGRAM
       #include "UnityCG.cginc"
+      #include "OutlineDistanceFade.hlsl"
       #pragma vertex vert
       #pragma fragment frag
 
@@ -212,6 +221,9 @@ Shader "Custom/Outline Fill Soft" {
         output.color     = _OutlineColor;
         output.color.rgb *= _GlowIntensity;
         output.color.a   *= 0.35;
+        float fade = OutlineDistanceFade_Alpha();
+        output.position = OutlineDistanceFade_ClipPosition(output.position, fade);
+        output.color.a *= fade;
         return output;
       }
 
@@ -238,6 +250,7 @@ Shader "Custom/Outline Fill Soft" {
 
       CGPROGRAM
       #include "UnityCG.cginc"
+      #include "OutlineDistanceFade.hlsl"
       #pragma vertex vert
       #pragma fragment frag
 
@@ -275,6 +288,9 @@ Shader "Custom/Outline Fill Soft" {
         output.color     = _OutlineColor;
         output.color.rgb *= _GlowIntensity;
         output.color.a   *= 1.0;    // capa interior: completamente opaca
+        float fade = OutlineDistanceFade_Alpha();
+        output.position = OutlineDistanceFade_ClipPosition(output.position, fade);
+        output.color.a *= fade;
         return output;
       }
 
