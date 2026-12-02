@@ -61,6 +61,9 @@ public class ReactorCleaningController : MonoBehaviour
     /// </summary>
     public event Action FeedbackStopRequested;
 
+    /// <summary>The reactor's inspectionable; the proximity feedback silences its rumble while it is inspected.</summary>
+    public Inspectionable Inspectionable => _inspectionable;
+
     /// <summary>Called by the stopped feedback when its fade-out finished (or right away if it was already off).</summary>
     public void ReportFeedbackStopped()
     {

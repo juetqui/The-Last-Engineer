@@ -22,6 +22,10 @@ public class Inspectionable : MonoBehaviour, IInteractable, IActivationSource
     public event Action OnFinished;
     public event Action OnCleaned;
     public event Action<bool> OnActivationChanged;
+    // Raised by InspectionPlayerManager once per open/close (cancelled or completed). Interact can't
+    // signal it: it runs twice per open; OnFinished only fires on completion.
+    public event Action OnInspectionStarted;
+    public event Action OnInspectionEnded;
 
     public InspectionType Type { get { return _type; } }
     public bool IsActive => _isCleaned;
@@ -40,6 +44,10 @@ public class Inspectionable : MonoBehaviour, IInteractable, IActivationSource
     {
         succededInteraction = true;
     }
+
+    public void NotifyInspectionStarted() => OnInspectionStarted?.Invoke();
+
+    public void NotifyInspectionEnded() => OnInspectionEnded?.Invoke();
 
     public void StopInteraction()
     {

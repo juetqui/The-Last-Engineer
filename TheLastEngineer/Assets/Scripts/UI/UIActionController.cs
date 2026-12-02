@@ -122,6 +122,10 @@ public class UIActionController : MonoBehaviour
             // "Grab" y no "Take": Take es ahora la acción de sacarle glitch a un objeto.
             inputText.text = "Grab";
         }
+        else if (interactable is Inspectionable)
+        {
+            inputText.text = "Fix Reactor Connection";
+        }
         else
         {
             inputText.text = "Caso no contemplado";

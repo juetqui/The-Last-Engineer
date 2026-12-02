@@ -10,7 +10,8 @@ using UnityEngine;
 /// The exit trigger, death and <see cref="StopFeedback"/> fade the effects out; respawning inside the
 /// room bounds brings them back; pause cuts the rumble.
 /// Once the <see cref="ReactorCleaningController"/> asks it to stop, the zone is completed and never
-/// reactivates (until the scene reloads).
+/// reactivates (until the scene reloads). While that reactor's inspectionable is inspected, only the
+/// rumble fades out (the shake keeps going); it comes back when the inspection closes, cancelled or completed.
 /// </summary>
 [RequireComponent(typeof(CinemachineImpulseSource))]
 public class ProximityFeedbackZone : MonoBehaviour
@@ -58,7 +59,14 @@ public class ProximityFeedbackZone : MonoBehaviour
     [Tooltip("Optional. When this reactor's cleaning sequence asks the feedback to stop, the zone fades out and stays completed.")]
     [SerializeField] private ReactorCleaningController _reactorCleaning;
 
+    [Header("Reactor inspection (rumble only; the shake keeps going)")]
+    [Tooltip("Seconds for the rumble to fade out when the reactor's inspection opens.")]
+    [SerializeField, Min(0f)] private float _inspectionRumbleFadeOutDuration = 0.3f;
+    [Tooltip("Seconds for the rumble to come back when the reactor's inspection closes (cancelled or completed).")]
+    [SerializeField, Min(0f)] private float _inspectionRumbleFadeInDuration = 0.5f;
+
     private CinemachineImpulseSource _impulseSource;
+    private Inspectionable _reactorInspectionable;
     private PlayerController _player;
     private float _referenceDistance;
     private float _fade;
@@ -68,6 +76,9 @@ public class ProximityFeedbackZone : MonoBehaviour
     // Set when the reactor sequence stops the feedback: the section is done and never reactivates.
     private bool _completed;
     private Tween _fadeTween;
+    // Rumble-only factor, lowered while the reactor is inspected so the corruption remover's rumble is the only one.
+    private float _rumbleFade = FadedIn;
+    private Tween _rumbleFadeTween;
 
     private void Reset()
     {
@@ -104,6 +115,13 @@ public class ProximityFeedbackZone : MonoBehaviour
         if (_pauseController != null) _pauseController.PauseChanged += HandlePauseChanged;
         if (_reactorCleaning != null) _reactorCleaning.FeedbackStopRequested += HandleReactorStopRequested;
         if (_player != null) SubscribeToPlayer(_player);
+
+        _reactorInspectionable = _reactorCleaning != null ? _reactorCleaning.Inspectionable : null;
+        if (_reactorInspectionable != null)
+        {
+            _reactorInspectionable.OnInspectionStarted += HandleInspectionStarted;
+            _reactorInspectionable.OnInspectionEnded += HandleInspectionEnded;
+        }
     }
 
     private void OnDisable()
@@ -113,10 +131,18 @@ public class ProximityFeedbackZone : MonoBehaviour
         if (_pauseController != null) _pauseController.PauseChanged -= HandlePauseChanged;
         if (_reactorCleaning != null) _reactorCleaning.FeedbackStopRequested -= HandleReactorStopRequested;
         if (_player != null) UnsubscribeFromPlayer(_player);
+        if (_reactorInspectionable != null)
+        {
+            _reactorInspectionable.OnInspectionStarted -= HandleInspectionStarted;
+            _reactorInspectionable.OnInspectionEnded -= HandleInspectionEnded;
+            _reactorInspectionable = null;
+        }
 
         _fadeTween.Stop();
+        _rumbleFadeTween.Stop();
         _active = false;
         _fade = FadedOut;
+        _rumbleFade = FadedIn;
         StopRumble();
     }
 
@@ -170,6 +196,36 @@ public class ProximityFeedbackZone : MonoBehaviour
         if (_reactorCleaning != null) _reactorCleaning.ReportFeedbackStopped();
     }
 
+    private void HandleInspectionStarted()
+    {
+        FadeRumbleTo(FadedOut, _inspectionRumbleFadeOutDuration);
+    }
+
+    private void HandleInspectionEnded()
+    {
+        FadeRumbleTo(FadedIn, _inspectionRumbleFadeInDuration);
+    }
+
+    private void FadeRumbleTo(float target, float duration)
+    {
+        _rumbleFadeTween.Stop();
+        if (duration <= 0f)
+        {
+            SetRumbleFade(this, target);
+            return;
+        }
+
+        _rumbleFadeTween = Tween.Custom(this, _rumbleFade, target, duration, SetRumbleFade, _fadeEase);
+    }
+
+    private static void SetRumbleFade(ProximityFeedbackZone zone, float value)
+    {
+        bool wasSilenced = zone._rumbleFade <= FadedOut;
+        zone._rumbleFade = value;
+        // Cut the motors once on reaching 0; afterwards ApplyRumble stops writing them.
+        if (value <= FadedOut && !wasSilenced) zone.StopRumble();
+    }
+
     private void HandleDied()
     {
         Deactivate();
@@ -221,10 +277,11 @@ public class ProximityFeedbackZone : MonoBehaviour
 
     private void ApplyRumble(float intensity)
     {
-        if (InputManager.Instance == null) return;
+        // Silenced: don't write the motors at all, or this would override the corruption remover's rumble.
+        if (InputManager.Instance == null || _rumbleFade <= FadedOut) return;
 
         // Re-applied every frame: other systems' pulses end with StopRumble and would cut this one.
-        Vector2 rumble = Vector2.Lerp(_minRumble, _maxRumble, intensity) * _fade;
+        Vector2 rumble = Vector2.Lerp(_minRumble, _maxRumble, intensity) * (_fade * _rumbleFade);
         InputManager.Instance.RumblePulse(rumble.x, rumble.y);
     }
 

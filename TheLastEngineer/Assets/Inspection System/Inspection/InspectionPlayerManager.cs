@@ -46,6 +46,7 @@ public class InspectionPlayerManager : MonoBehaviour
         _currentInteractable.Interact(PlayerNodeHandler.Instance, out bool succeded);
 
         _isInspecting = true;
+        _currentInteractable.NotifyInspectionStarted();
     }
 
     public void StopInspection(InputAction.CallbackContext context = default)
@@ -63,7 +64,11 @@ public class InspectionPlayerManager : MonoBehaviour
         InputManager.Instance.UpdateActionMap(ActionMaps.Player);
         GamepadCursor.Instance.SetInspectionMode(false);
         PlayerController.Instance.SetCanMove(true);
+
+        // Both closes (cancel and completion) pass through here.
+        Inspectionable finished = _currentInteractable;
         _currentInteractable = null;
         _isInspecting = false;
+        if (finished != null) finished.NotifyInspectionEnded();
     }
 }
