@@ -11,31 +11,19 @@ public class PlatformMotor
         _transform = transform;
     }
 
-    /// <summary>Advances one frame toward <paramref name="target"/>. Returns true when it landed exactly on it.</summary>
-    public bool Step(Vector3 target, float speed, IMovablePassenger passenger, out float leftover)
+    /// <summary>Places the platform at <paramref name="position"/> and carries the passenger by the same displacement.</summary>
+    public void MoveTo(Vector3 position, IMovablePassenger passenger)
     {
-        float distance = Vector3.Distance(_transform.position, target);
-        return Travel(target, PlatformStep.StepDistance(speed, Time.deltaTime, distance), passenger, out leftover);
-    }
+        Vector3 delta = position - _transform.position;
+        if (delta == Vector3.zero) return;
 
-    /// <summary>Moves up to <paramref name="distance"/> toward <paramref name="target"/> and carries the passenger along.</summary>
-    public bool Travel(Vector3 target, float distance, IMovablePassenger passenger, out float leftover)
-    {
-        PlatformStepResult result = PlatformStep.Advance(_transform.position, target, distance);
-        leftover = result.Leftover;
-
-        if (result.Delta != Vector3.zero)
-        {
-            // Runs in Update before the player (ExecutionOrder.Platform) on purpose: Rigidbody.position moves
-            // the kinematic body in the physics scene right away, so this frame's CharacterController.Move
-            // collides with the floor where it is drawn. FixedUpdate + interpolation would leave the physics
-            // pose up to a step ahead of the visual one and make the player jitter on vertical platforms.
-            _body.position = result.Position;
-            _transform.position = result.Position;
-            passenger?.OnPlatformMoving(result.Delta);
-        }
-
-        return result.Arrived;
+        // Runs in Update before the player (ExecutionOrder.Platform) on purpose: Rigidbody.position moves
+        // the kinematic body in the physics scene right away, so this frame's CharacterController.Move
+        // collides with the floor where it is drawn. FixedUpdate + interpolation would leave the physics
+        // pose up to a step ahead of the visual one and make the player jitter on vertical platforms.
+        _body.position = position;
+        _transform.position = position;
+        passenger?.OnPlatformMoving(delta);
     }
 
     public void Stop(IMovablePassenger passenger)

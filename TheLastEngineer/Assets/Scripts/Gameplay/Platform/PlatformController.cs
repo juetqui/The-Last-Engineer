@@ -14,12 +14,11 @@ public class StationsStops
 public class PlatformController : MonoBehaviour
 {
     [Header("Configuraci�n")]
+    [Tooltip("Seconds every trip to the next station takes, acceleration and braking included, whatever its length.")]
     [SerializeField] private float _moveTime = 2f;
-    [SerializeField] private float _accelTime = 1f;
-    [SerializeField] private float _decelTime = 1f;
     [SerializeField] private float _waitCD = 1f;
-    [SerializeField] private Ease _accelEase = Ease.OutSine;
-    [SerializeField] private Ease _decelEase = Ease.InSine;
+    [Tooltip("Speed curve of every trip: an InOut ease accelerates on leaving and brakes on arriving.")]
+    [SerializeField] private Ease _travelEase = Ease.InOutSine;
     [SerializeField] private Connection _connection = default;
     [SerializeField] private StationsStops[] _positions2;
 
@@ -35,8 +34,13 @@ public class PlatformController : MonoBehaviour
     private Coroutine _changingColor = null;
     private PlayerController _player = default;
     private Tween _tween = default;
+    private readonly PlatformTrip _trip = new PlatformTrip();
+    private float _tripProgress;
+    // Route advances from the trip's first point to its last one; NoStation when the route has no station
+    // and the trip is a single segment.
+    private int _tripSteps;
+    private bool _hasTravelled;
 
-    public bool isStopped;
     public bool isReversed;
     public bool isVertical;
 
@@ -61,13 +65,12 @@ public class PlatformController : MonoBehaviour
     /// <summary>The station the platform is heading to changed (always raised after arriving at a station). Null when the route has none.</summary>
     public event System.Action<Transform> TargetStationChanged;
 
-    public float CurrentSpeed { get; private set; }
-    public float SegmentSpeed { get; private set; }
     public float MoveTime => _moveTime;
     public float WaitCD => _waitCD;
-    public float DecelTime => _decelTime;
-    public float AccelTime => _accelTime;
     public float WaitTimer { get; set; }
+
+    /// <summary>A connection with the required level is powering the platform.</summary>
+    public bool IsPowered { get; private set; }
 
     public IMovablePassenger Passenger => _passenger;
     public PlatformMotor Motor { get; private set; }
@@ -107,7 +110,6 @@ public class PlatformController : MonoBehaviour
         Route = new RouteManager(myDictionary.Keys.ToArray(),this);
         _targetStation = StopAt(Route.NextStation(_isStation));
         Motor = new PlatformMotor(KinematicBody.Ensure(gameObject), transform);
-        CurrentSpeed = 0f;
 
         if (_connection != null)
             _connection.OnInitialized += Initialize;
@@ -151,28 +153,32 @@ public class PlatformController : MonoBehaviour
     private void OnConnectionChanged(GlitchState type, bool active)
     {
         bool canMove = (type == _requiredLevel) && active;
-        
+        IsPowered = canMove;
+
         SetPositiveFeedback(canMove);
 
-        if (canMove) 
+        if (canMove)
         {
-            if (isStopped)
-                _fsm.ToWaiting();
-            else
-                _fsm.ToMoving();
+            // A trip under way just keeps going. At rest, the first activation leaves at once; after any
+            // trip the platform sits at a station and waits there before leaving.
+            if (_fsm.Current == _fsm.Inactive)
+            {
+                if (_hasTravelled)
+                    _fsm.ToWaiting();
+                else
+                    _fsm.ToMoving();
+            }
 
             PoweredOn?.Invoke();
         }
         else
         {
-            if(!(_fsm.Current==_fsm.Waiting)&& !(_fsm.Current == _fsm.Inactive))
-                _fsm.ToStop();
-            else
+            // A trip under way always finishes with its normal curve; it comes to rest on arrival.
+            if (_fsm.Current != _fsm.Moving)
                 _fsm.ToInactive();
 
             PoweredOff?.Invoke();
         }
-        //_fsm.ToReturning();
     }
 
     private Transform StopAt(int index)
@@ -194,17 +200,72 @@ public class PlatformController : MonoBehaviour
         TargetStationChanged?.Invoke(target);
     }
 
-    public void AdvanceRouteAndWait()
+    /// <summary>
+    /// Starts a trip from where the platform is to the next station (through the waypoints before it), or to
+    /// the next route point when the route has no station. It always takes <see cref="MoveTime"/> with the
+    /// same eased curve, so every trip accelerates on leaving and brakes on arriving.
+    /// </summary>
+    public void BeginTrip()
     {
-        bool isStation = myDictionary[CurrentTarget];
+        CancelTripTween();
+        _hasTravelled = true;
 
-        if (isStation)
-            StationReached?.Invoke(StopAt(Route.CurrentIndex));
+        int steps = Route.StepsToNextStation(_isStation);
+        _tripSteps = steps;
 
-        if (Route.HasToWait(isStation))
-            _fsm.ToWaiting();
+        _trip.Begin(transform.position);
+        Route.AppendPath(_trip, steps == RouteStep.NoStation ? 0 : steps);
 
-        AdvanceRoute(notifyTarget: isStation);
+        if (_trip.IsEmpty)
+        {
+            // Already on its target (e.g. it starts on a station): arrive this frame, as before.
+            _tripProgress = 1f;
+            return;
+        }
+
+        _tripProgress = 0f;
+        _tween = Tween.Custom(this, 0f, 1f, Mathf.Max(MinMoveTime, _moveTime),
+            (platform, progress) => platform._tripProgress = progress, _travelEase);
+    }
+
+    /// <summary>Moves the platform along the trip for this frame. True once it is on the trip's end.</summary>
+    public bool TravelStep()
+    {
+        Motor.MoveTo(_trip.PositionAt(_tripProgress), ActivePassenger);
+        return _tripProgress >= 1f;
+    }
+
+    /// <summary>
+    /// Ends the trip on its last point: walks the route through the waypoints it passed, then waits at the
+    /// station while powered, or comes to rest when the power went off during the trip.
+    /// </summary>
+    public void CompleteTrip()
+    {
+        CancelTripTween();
+
+        bool atStation = _tripSteps != RouteStep.NoStation;
+
+        for (int i = 0; i < _tripSteps; i++)
+            Route.Advance();
+
+        if (!IsPowered)
+        {
+            _fsm.ToInactive();
+            AdvanceRoute();
+            return;
+        }
+
+        if (!atStation)
+        {
+            // A route without stations never stops: the next segment starts right away.
+            AdvanceRoute();
+            BeginTrip();
+            return;
+        }
+
+        StationReached?.Invoke(StopAt(Route.CurrentIndex));
+        _fsm.ToWaiting();
+        AdvanceRoute(notifyTarget: true);
     }
 
     public void NotifyInactive()
@@ -229,76 +290,15 @@ public class PlatformController : MonoBehaviour
         Motor.Stop(ActivePassenger);
     }
 
-    public bool CheckStop()
-    {
-        return myDictionary[CurrentTarget];
-    }
-
-    /// <summary>Moves one frame toward the current target. True when it landed exactly on it.</summary>
-    public bool MoveStep(out float leftover)
-    {
-        return Motor.Step(CurrentTarget, CurrentSpeed, ActivePassenger, out leftover);
-    }
-
-    /// <summary>Spends the distance left over after reaching a waypoint on the next segment, so the speed doesn't dip.</summary>
-    public void MoveDistance(float distance)
-    {
-        Motor.Travel(CurrentTarget, distance, ActivePassenger, out _);
-    }
-
     // The passenger is always the player; a destroyed player must not be called through the interface.
     private IMovablePassenger ActivePassenger => _player == null ? null : _passenger;
 
-    public void CancelSpeedTween()
+    // PrimeTween rejects a zero duration; a trip this short is a snap anyway.
+    private const float MinMoveTime = 0.01f;
+
+    private void CancelTripTween()
     {
         _tween.Stop();
-    }
-
-    public void RefreshSegmentSpeed()
-    {
-        float dist = Vector3.Distance(transform.position, Route.CurrentPoint);
-        SegmentSpeed = dist / Mathf.Max(0.01f, _moveTime);
-    }
-
-    public void StartAccelerationToMax()
-    {
-        CancelSpeedTween();
-        CurrentSpeed = 0f;
-        _tween = Tween.Custom(gameObject, 0f, SegmentSpeed, _accelTime,
-            (_, v) => CurrentSpeed = v, _accelEase);
-    }
-
-    public void ContinueWithNewSegmentSpeed()
-    {
-        CancelSpeedTween();
-        float from = CurrentSpeed;
-        float to = SegmentSpeed;
-        if (Mathf.Approximately(from, to)) { CurrentSpeed = to; return; }
-        float t = _accelTime * Mathf.Abs(to - from) / Mathf.Max(0.001f, to);
-        _tween = Tween.Custom(gameObject, from, to, Mathf.Max(0.01f, t),
-            (_, v) => CurrentSpeed = v, _accelEase);
-    }
-
-    public void StartDeceleration(float duration)
-    {
-        CancelSpeedTween();
-        float v0 = CurrentSpeed;
-        _tween = Tween.Custom(gameObject, v0, 0f, Mathf.Max(0.01f, duration),
-            (_, v) => CurrentSpeed = v, _decelEase);
-    }
-
-    public void DecelerateToTarget(Vector3 target)
-    {
-        float d = Vector3.Distance(transform.position, target);
-        float v0 = Mathf.Max(CurrentSpeed, 0.01f);
-        float t = (2f * d) / v0;
-        StartDeceleration(t);
-    }
-
-    public void StopImmediate()
-    {
-        CancelSpeedTween();
-        CurrentSpeed = 0f;
     }
     #endregion
 

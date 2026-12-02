@@ -15,10 +15,7 @@ public class RouteManager
 
     public bool IsValid => _points != null && _points.Length > 0;
     public Vector3 CurrentPoint => IsValid ? _points[_index] : Vector3.zero;
-    public bool AtStart() => _index == 0;
-    public bool HasToWait(bool algo) => algo;
     public int TravelDir => _dir;
-
 
     public int CurrentIndex => _index;
 
@@ -37,8 +34,30 @@ public class RouteManager
         return RouteStep.NextStation(isStation, _index, _dir, _pc.isReversed);
     }
 
-    public void ForceReverse()
+    /// <summary>Advances from the current point to the next station, or <see cref="RouteStep.NoStation"/>.</summary>
+    public int StepsToNextStation(bool[] isStation)
     {
-        _dir = -1;
+        if (!IsValid) return RouteStep.NoStation;
+
+        return RouteStep.StepsToNextStation(isStation, _index, _dir, _pc.isReversed);
+    }
+
+    /// <summary>
+    /// Adds to <paramref name="trip"/> the current point and the <paramref name="steps"/> points after it, in
+    /// travel order, without moving along the route.
+    /// </summary>
+    public void AppendPath(PlatformTrip trip, int steps)
+    {
+        if (!IsValid) return;
+
+        int index = _index;
+        int dir = _dir;
+        trip.AddPoint(_points[index]);
+
+        for (int i = 0; i < steps; i++)
+        {
+            RouteStep.Advance(_points.Length, _pc.isReversed, ref index, ref dir);
+            trip.AddPoint(_points[index]);
+        }
     }
 }
