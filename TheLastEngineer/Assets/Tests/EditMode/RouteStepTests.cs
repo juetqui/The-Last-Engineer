@@ -107,4 +107,47 @@ public class RouteStepTests
         Assert.AreEqual(RouteStep.NoStation, RouteStep.NextStation(stations, 5, Forward, false));
         Assert.AreEqual(RouteStep.NoStation, RouteStep.NextStation(null, 0, Forward, false));
     }
+
+    [Test]
+    public void StepsToNextStation_CurrentPointIsStation_ReturnsZero()
+    {
+        var stations = new[] { true, false, true };
+
+        Assert.AreEqual(0, RouteStep.StepsToNextStation(stations, 2, Forward, false));
+    }
+
+    [Test]
+    public void StepsToNextStation_WaypointsBeforeTheStation_CountsEveryAdvance()
+    {
+        var stations = new[] { true, false, false, true };
+
+        Assert.AreEqual(2, RouteStep.StepsToNextStation(stations, 1, Forward, false));
+    }
+
+    [Test]
+    public void StepsToNextStation_PastTheEndWithoutLoop_CountsTheWayBack()
+    {
+        // 1 -> 2, bounce -> 1 -> 0.
+        var stations = new[] { true, false, false };
+
+        Assert.AreEqual(3, RouteStep.StepsToNextStation(stations, 1, Forward, false));
+    }
+
+    [Test]
+    public void StepsToNextStation_PastTheEndWithLoop_JumpsToTheStart()
+    {
+        // 2 -> 3 -> 0 -> 1.
+        var stations = new[] { false, true, false, false };
+
+        Assert.AreEqual(3, RouteStep.StepsToNextStation(stations, 2, Forward, true));
+    }
+
+    [Test]
+    public void StepsToNextStation_RouteWithoutStations_ReturnsNoStation()
+    {
+        var stations = new[] { false, false, false };
+
+        Assert.AreEqual(RouteStep.NoStation, RouteStep.StepsToNextStation(stations, 0, Forward, false));
+        Assert.AreEqual(RouteStep.NoStation, RouteStep.StepsToNextStation(null, 0, Forward, false));
+    }
 }
