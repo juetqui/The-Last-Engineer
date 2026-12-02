@@ -61,6 +61,11 @@ public class InputManager : MonoBehaviour
     {
         if (_deviceDetector != null)
             _deviceDetector.Dispose();
+
+        // Motor speeds live on the device, not in the scene: without this a rumble running when the
+        // scene unloads or Play Mode stops keeps going. Unconditional, because StopRumble bails out
+        // once PlayerInput has already lost its control scheme during teardown.
+        InputSystem.ResetHaptics();
     }
 
     public void OnEnable()

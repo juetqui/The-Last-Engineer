@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -11,6 +12,9 @@ public class PauseGameController : MonoBehaviour
     private CanvasButtonStateController _canvasController = default;
 
     private bool _isPaused = false;
+
+    /// <summary>Raised with true when the game pauses and false when it resumes (or leaves to another scene).</summary>
+    public event Action<bool> PauseChanged;
 
     private void Start()
     {
@@ -85,6 +89,7 @@ public class PauseGameController : MonoBehaviour
     {
         Time.timeScale = isPaused ? 0.0f : 1.0f;
         _canvas.enabled = isPaused;
+        PauseChanged?.Invoke(isPaused);
 
         if (isPaused)
         {
