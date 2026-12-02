@@ -83,7 +83,7 @@ public class PlayerModel
     }
     private Vector3 MovePlayer(Vector3 moveDir, Vector3 cameraForward, Vector3 cameraRight)
     {
-        if (_isDashing)
+        if (_isDashing || _isTeleporting)
         {
             // The dash isn't carried by platforms (as before); drop it so it isn't applied in one lump afterwards.
             _platformDisplacement.Consume();
@@ -141,14 +141,22 @@ public class PlayerModel
         _teleportStartPos = _transform.position;
         _teleportTargetPos = teleportPos;
         _teleportDuration = duration;
-
         Tween.StopAll(onTarget: _transform);
 
         _isTeleporting = true;
 
+        // Con el CharacterController activo y Auto Sync Transforms apagado, cada _cc.Move() de
+        // MovePlayer parte de la posición física interna (la vieja) y la vuelve a escribir en el
+        // Transform, pisando el tween frame a frame. Se apaga mientras dura el desplazamiento.
+        bool ccWasEnabled = _cc.enabled;
+        _cc.enabled = false;
+
         Tween.Position(_transform, teleportPos, _teleportDuration, Ease.InOutQuad)
             .OnComplete(() =>
             {
+                _transform.position = _teleportTargetPos;
+                _velocity = Vector3.zero;
+                _cc.enabled = ccWasEnabled;
                 _isTeleporting = false;
                 _cc.enabled = true;
             });
