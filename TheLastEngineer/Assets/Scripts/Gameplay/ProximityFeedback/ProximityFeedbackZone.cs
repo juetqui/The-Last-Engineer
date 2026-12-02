@@ -9,6 +9,8 @@ using UnityEngine;
 /// objective. The reference distance (minimum) is fixed: entry trigger position to objective.
 /// The exit trigger, death and <see cref="StopFeedback"/> fade the effects out; respawning inside the
 /// room bounds brings them back; pause cuts the rumble.
+/// Once the <see cref="ReactorCleaningController"/> asks it to stop, the zone is completed and never
+/// reactivates (until the scene reloads).
 /// </summary>
 [RequireComponent(typeof(CinemachineImpulseSource))]
 public class ProximityFeedbackZone : MonoBehaviour
@@ -52,6 +54,10 @@ public class ProximityFeedbackZone : MonoBehaviour
     [Tooltip("Optional. Rumble stops while the game is paused.")]
     [SerializeField] private PauseGameController _pauseController;
 
+    [Header("Reactor")]
+    [Tooltip("Optional. When this reactor's cleaning sequence asks the feedback to stop, the zone fades out and stays completed.")]
+    [SerializeField] private ReactorCleaningController _reactorCleaning;
+
     private CinemachineImpulseSource _impulseSource;
     private PlayerController _player;
     private float _referenceDistance;
@@ -59,6 +65,8 @@ public class ProximityFeedbackZone : MonoBehaviour
     private float _impulseTimer;
     private bool _active;
     private bool _paused;
+    // Set when the reactor sequence stops the feedback: the section is done and never reactivates.
+    private bool _completed;
     private Tween _fadeTween;
 
     private void Reset()
@@ -94,6 +102,7 @@ public class ProximityFeedbackZone : MonoBehaviour
         _entryTrigger.PlayerEntered += HandleEntered;
         _exitTrigger.PlayerEntered += HandleExited;
         if (_pauseController != null) _pauseController.PauseChanged += HandlePauseChanged;
+        if (_reactorCleaning != null) _reactorCleaning.FeedbackStopRequested += HandleReactorStopRequested;
         if (_player != null) SubscribeToPlayer(_player);
     }
 
@@ -102,6 +111,7 @@ public class ProximityFeedbackZone : MonoBehaviour
         if (_entryTrigger != null) _entryTrigger.PlayerEntered -= HandleEntered;
         if (_exitTrigger != null) _exitTrigger.PlayerEntered -= HandleExited;
         if (_pauseController != null) _pauseController.PauseChanged -= HandlePauseChanged;
+        if (_reactorCleaning != null) _reactorCleaning.FeedbackStopRequested -= HandleReactorStopRequested;
         if (_player != null) UnsubscribeFromPlayer(_player);
 
         _fadeTween.Stop();
@@ -123,7 +133,6 @@ public class ProximityFeedbackZone : MonoBehaviour
 
     /// <summary>
     /// Fades the effects out and leaves the zone inactive until the player enters it again.
-    /// TODO: subscribe this to the future objective singleton's "objective found" event.
     /// </summary>
     public void StopFeedback()
     {
@@ -140,6 +149,25 @@ public class ProximityFeedbackZone : MonoBehaviour
     {
         TrackPlayer(player);
         Deactivate();
+    }
+
+    // Stops the feedback and tells the reactor when the fade-out reaches 0 (right away if already off).
+    // If the fade is cut short (zone disabled), the reactor's timeout takes over.
+    private void HandleReactorStopRequested()
+    {
+        _completed = true;
+        Deactivate();
+
+        // After Deactivate a live tween can only be a fade-out.
+        if (_fadeTween.isAlive)
+            _fadeTween.OnComplete(this, zone => zone.ReportStopToReactor());
+        else
+            ReportStopToReactor();
+    }
+
+    private void ReportStopToReactor()
+    {
+        if (_reactorCleaning != null) _reactorCleaning.ReportFeedbackStopped();
     }
 
     private void HandleDied()
@@ -160,7 +188,7 @@ public class ProximityFeedbackZone : MonoBehaviour
 
     private void Activate()
     {
-        if (_active) return;
+        if (_completed || _active) return;
         _active = true;
         _impulseTimer = 0f;
         FadeTo(FadedIn, _fadeInDuration);
