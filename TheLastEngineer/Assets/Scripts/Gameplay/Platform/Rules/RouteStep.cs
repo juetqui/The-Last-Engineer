@@ -51,4 +51,24 @@ public static class RouteStep
 
         return NoStation;
     }
+
+    /// <summary>
+    /// How many <see cref="Advance"/> calls take <paramref name="index"/> to the first station it reaches (0 when
+    /// <paramref name="index"/> is a station), or <see cref="NoStation"/> when the route has none.
+    /// </summary>
+    public static int StepsToNextStation(bool[] isStation, int index, int dir, bool loops)
+    {
+        if (isStation == null || index < 0 || index >= isStation.Length) return NoStation;
+
+        // Two full laps cover every point in both directions of a ping-pong route.
+        int maxSteps = isStation.Length * 2;
+
+        for (int step = 0; step <= maxSteps; step++)
+        {
+            if (isStation[index]) return step;
+            Advance(isStation.Length, loops, ref index, ref dir);
+        }
+
+        return NoStation;
+    }
 }
