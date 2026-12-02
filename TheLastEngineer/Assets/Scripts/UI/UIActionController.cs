@@ -124,7 +124,7 @@ public class UIActionController : MonoBehaviour
         }
         else if (interactable is Inspectionable)
         {
-            inputText.text = "Fix Reactor Connection";
+            inputText.text = "Fix Reactor";
         }
         else
         {
