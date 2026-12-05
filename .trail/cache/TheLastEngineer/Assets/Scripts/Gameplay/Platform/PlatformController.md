@@ -2,43 +2,33 @@
 
 - StationsStops · class · L6-L11 — [System.Serializable]
 - PlatformController · class · L13-L359 — [DefaultExecutionOrder(ExecutionOrder.Platform)]
-- CurrentSpeed · variable · L64-L64 — public float CurrentSpeed { get; private set; }
-- SegmentSpeed · variable · L65-L65 — public float SegmentSpeed { get; private set; }
-- MoveTime · variable · L66-L66 — public float MoveTime => _moveTime;
-- WaitCD · variable · L67-L67 — public float WaitCD => _waitCD;
-- DecelTime · variable · L68-L68 — public float DecelTime => _decelTime;
-- AccelTime · variable · L69-L69 — public float AccelTime => _accelTime;
+- MoveTime · variable · L68-L68 — public float MoveTime => _moveTime;
+- WaitCD · variable · L69-L69 — public float WaitCD => _waitCD;
 - WaitTimer · variable · L70-L70 — public float WaitTimer { get; set; }
-- Passenger · variable · L72-L72 — public IMovablePassenger Passenger => _passenger;
-- Motor · variable · L73-L73 — public PlatformMotor Motor { get; private set; }
-- Route · variable · L74-L74 — public RouteManager Route { get; private set; }
-- CurrentTarget · variable · L75-L75 — public Vector3 CurrentTarget => Route.CurrentPoint;
-- Stops · variable · L78-L78 — public IReadOnlyList<StationsStops> Stops => _positions2;
-- TargetStation · variable · L81-L81 — public Transform TargetStation => _targetStation;
-- Awake · method · L83-L114 — private void Awake()
-- Initialize · method · L116-L122 — private void Initialize()
-- OnDestroy · method · L124-L131 — private void OnDestroy()
-- Update · method · L134-L138 — private void Update()
-- SetPositiveFeedback · method · L140-L148 — public void SetPositiveFeedback(bool Active)
-- OnConnectionChanged · method · L151-L176 — private void OnConnectionChanged(GlitchState type, bool active)
-- StopAt · method · L178-L181 — private Transform StopAt(int index)
-- AdvanceRoute · method · L186-L195 — public void AdvanceRoute(bool notifyTarget = false)
-- AdvanceRouteAndWait · method · L197-L208 — public void AdvanceRouteAndWait()
-- NotifyInactive · method · L210-L213 — public void NotifyInactive()
-- NotifyMoving · method · L215-L218 — public void NotifyMoving(bool isMoving)
-- BeginWait · method · L220-L223 — public void BeginWait()
-- StopPassenger · method · L225-L230 — public void StopPassenger()
-- CheckStop · method · L232-L235 — public bool CheckStop()
-- MoveStep · method · L238-L241 — public bool MoveStep(out float leftover)
-- MoveDistance · method · L244-L247 — public void MoveDistance(float distance)
-- ActivePassenger · variable · L250-L250 — private IMovablePassenger ActivePassenger => _player == null ? null : _passenger;
-- CancelSpeedTween · method · L252-L255 — public void CancelSpeedTween()
-- RefreshSegmentSpeed · method · L257-L261 — public void RefreshSegmentSpeed()
-- StartAccelerationToMax · method · L263-L269 — public void StartAccelerationToMax()
-- ContinueWithNewSegmentSpeed · method · L271-L280 — public void ContinueWithNewSegmentSpeed()
-- StartDeceleration · method · L282-L288 — public void StartDeceleration(float duration)
-- DecelerateToTarget · method · L290-L296 — public void DecelerateToTarget(Vector3 target)
-- StopImmediate · method · L298-L302 — public void StopImmediate()
+- IsPowered · variable · L73-L73 — public bool IsPowered { get; private set; }
+- Passenger · variable · L75-L75 — public IMovablePassenger Passenger => _passenger;
+- Motor · variable · L76-L76 — public PlatformMotor Motor { get; private set; }
+- Route · variable · L77-L77 — public RouteManager Route { get; private set; }
+- CurrentTarget · variable · L78-L78 — public Vector3 CurrentTarget => Route.CurrentPoint;
+- Stops · variable · L81-L81 — public IReadOnlyList<StationsStops> Stops => _positions2;
+- TargetStation · variable · L84-L84 — public Transform TargetStation => _targetStation;
+- Awake · method · L86-L116 — private void Awake()
+- Initialize · method · L118-L124 — private void Initialize()
+- OnDestroy · method · L126-L133 — private void OnDestroy()
+- Update · method · L136-L140 — private void Update()
+- SetPositiveFeedback · method · L142-L150 — public void SetPositiveFeedback(bool Active)
+- OnConnectionChanged · method · L153-L182 — private void OnConnectionChanged(GlitchState type, bool active)
+- StopAt · method · L184-L187 — private Transform StopAt(int index)
+- AdvanceRoute · method · L192-L201 — public void AdvanceRoute(bool notifyTarget = false)
+- BeginTrip · method · L208-L229 — public void BeginTrip()
+- TravelStep · method · L232-L236 — public bool TravelStep()
+- CompleteTrip · method · L242-L269 — public void CompleteTrip()
+- NotifyInactive · method · L271-L274 — public void NotifyInactive()
+- NotifyMoving · method · L276-L279 — public void NotifyMoving(bool isMoving)
+- BeginWait · method · L281-L284 — public void BeginWait()
+- StopPassenger · method · L286-L291 — public void StopPassenger()
+- ActivePassenger · variable · L294-L294 — private IMovablePassenger ActivePassenger => _player == null ? null : _passenger;
+- CancelTripTween · method · L299-L302 — private void CancelTripTween()
 - ReleasePassenger · method · L307-L327 — private void ReleasePassenger()
 - OnTriggerEnter · method · L329-L352 — private void OnTriggerEnter(Collider coll)
 - OnTriggerExit · method · L354-L358 — private void OnTriggerExit(Collider coll)

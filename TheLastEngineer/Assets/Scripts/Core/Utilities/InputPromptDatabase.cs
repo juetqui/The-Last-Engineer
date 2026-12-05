@@ -27,6 +27,8 @@ public class InputPromptDatabase : ScriptableObject
         InspectionAim,
         InspectionRotate,
         InspectionClean,
+        // Room Overview Mode toggle (also the way back to the isometric view).
+        RoomOverview,
     }
 
     [Serializable]
