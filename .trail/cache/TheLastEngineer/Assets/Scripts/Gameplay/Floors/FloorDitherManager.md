@@ -1,16 +1,27 @@
 # TheLastEngineer/Assets/Scripts/Gameplay/Floors/FloorDitherManager.cs
 
-- FloorDitherManager · class · L11-L168 — [ExecuteAlways]
-- Instance · variable · L14-L14 — public static FloorDitherManager Instance { get; private set; }
-- Awake · method · L45-L55 — private void Awake()
-- Start · method · L57-L63 — private void Start()
-- OnEnable · method · L65-L68 — private void OnEnable()
-- OnDisable · method · L70-L75 — private void OnDisable()
-- OnDestroy · method · L77-L80 — private void OnDestroy()
-- DitherFloor · method · L82-L99 — public void DitherFloor(FloorHeight floor)
-- TargetFade · method · L101-L105 — private Vector4 TargetFade(FloorHeight floor)
-- SetFade · method · L107-L111 — private void SetFade(Vector4 fade)
-- BuildCutHeights · method · L113-L117 — private Vector4 BuildCutHeights()
-- OnValidate · method · L119-L138 — private void OnValidate()
-- ApplyEditorPreview · method · L142-L157 — private void ApplyEditorPreview()
-- OnDrawGizmosSelected · method · L159-L167 — private void OnDrawGizmosSelected()
+- FloorDitherManager · class · L14-L324 — [ExecuteAlways]
+- Instance · variable · L17-L17 — public static FloorDitherManager Instance { get; private set; }
+- Awake · method · L74-L84 — private void Awake()
+- Start · method · L86-L93 — private void Start()
+- OnEnable · method · L95-L98 — private void OnEnable()
+- OnDisable · method · L100-L107 — private void OnDisable()
+- OnDestroy · method · L109-L112 — private void OnDestroy()
+- LateUpdate · method · L114-L118 — private void LateUpdate()
+- DitherFloor · method · L120-L139 — public void DitherFloor(FloorHeight floor)
+- IsVolumeDithering · method · L142-L142 — public bool IsVolumeDithering(int volumeId) => _volumeSlots.IsDithering(volumeId);
+- TargetFade · method · L144-L148 — private Vector4 TargetFade(FloorHeight floor)
+- SetFade · method · L150-L154 — private void SetFade(Vector4 fade)
+- SetCurrentFloor · method · L156-L157 — private static void SetCurrentFloor(FloorHeight floor) =>
+- BuildCutHeights · method · L159-L163 — private Vector4 BuildCutHeights()
+- UpdateVolumes · method · L167-L198 — private void UpdateVolumes()
+- PublishVolumeSlots · method · L200-L219 — private void PublishVolumeSlots(IReadOnlyList<DitherVolume> volumes)
+- PublishVolumePreview · method · L222-L235 — private void PublishVolumePreview()
+- PublishVolumes · method · L237-L245 — private void PublishVolumes(Vector4 fade)
+- ClearVolumes · method · L247-L252 — private void ClearVolumes()
+- FindVolume · method · L254-L259 — private static DitherVolume FindVolume(IReadOnlyList<DitherVolume> volumes, int id)
+- UsableEase · method · L263-L263 — private static Ease UsableEase(Ease value) => value is Ease.Custom or Ease.Default ? Ease.Linear : value;
+- ToNumerics · method · L265-L265 — private static System.Numerics.Vector3 ToNumerics(Vector3 value) => new(value.x, value.y, value.z);
+- OnValidate · method · L267-L289 — private void OnValidate()
+- ApplyEditorPreview · method · L293-L313 — private void ApplyEditorPreview()
+- OnDrawGizmosSelected · method · L315-L323 — private void OnDrawGizmosSelected()

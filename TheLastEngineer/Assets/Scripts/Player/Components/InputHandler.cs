@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -21,6 +22,34 @@ public class InputHandler : MonoBehaviour
     // DisableInputs garantizado en el medio. Con interacciones idempotentes eso no se notaba;
     // con Set/Take una doble suscripción haría dos intercambios por pulsación.
     private bool _hooked = false;
+
+    // Gameplay blockers by owner (Room Overview Mode). Separate from EnableInputs/DisableInputs and
+    // PlayerController.SetCanMove on purpose: those are single shared flags that respawn, cinematics
+    // and dialogue turn back on unconditionally, so a blocker added here is never lifted by another
+    // system, and removing it never re-enables what another system blocked.
+    private readonly HashSet<object> _gameplayBlockers = new HashSet<object>();
+
+    public bool IsGameplayBlocked => _gameplayBlockers.Count > 0;
+
+    /// <summary>
+    /// Stops forwarding movement and gameplay actions (dash, interact, set, take, cancel, debug)
+    /// until every owner that added a blocker removes it. Adding the same owner twice is a no-op.
+    /// </summary>
+    public void AddGameplayBlocker(object owner)
+    {
+        if (owner == null || !_gameplayBlockers.Add(owner) || _gameplayBlockers.Count != 1) return;
+
+        // First blocker: stop the player now and close any hold in progress, whose canceled
+        // callback is swallowed while blocked (same reason as DisableInputs).
+        OnMove?.Invoke(Vector2.zero);
+        OnInteractCancel?.Invoke();
+    }
+
+    public void RemoveGameplayBlocker(object owner)
+    {
+        if (owner == null) return;
+        _gameplayBlockers.Remove(owner);
+    }
 
     private void Start()
     {
@@ -71,15 +100,15 @@ public class InputHandler : MonoBehaviour
     {
         if (_inputManager == null || _inputManager.playerInputs == null || !_inputManager.playerInputs.Player.enabled) return;
 
-        Vector2 moveVector = _inputManager.moveInput.ReadValue<Vector2>();
+        Vector2 moveVector = IsGameplayBlocked ? Vector2.zero : _inputManager.moveInput.ReadValue<Vector2>();
         OnMove?.Invoke(moveVector);
     }
 
-    private void DashPerformed(InputAction.CallbackContext _) => OnDash?.Invoke();
-    private void InteractStarted(InputAction.CallbackContext _) => OnInteractStart?.Invoke();
-    private void InteractCanceled(InputAction.CallbackContext _) => OnInteractCancel?.Invoke();
-    private void SetStarted(InputAction.CallbackContext _) => OnSetStart?.Invoke();
-    private void TakeStarted(InputAction.CallbackContext _) => OnTakeStart?.Invoke();
-    private void CancelPerformed(InputAction.CallbackContext _) => OnCancelSelect?.Invoke();
-    private void DebugPerformed(InputAction.CallbackContext _) => OnDebug?.Invoke();
+    private void DashPerformed(InputAction.CallbackContext _) { if (!IsGameplayBlocked) OnDash?.Invoke(); }
+    private void InteractStarted(InputAction.CallbackContext _) { if (!IsGameplayBlocked) OnInteractStart?.Invoke(); }
+    private void InteractCanceled(InputAction.CallbackContext _) { if (!IsGameplayBlocked) OnInteractCancel?.Invoke(); }
+    private void SetStarted(InputAction.CallbackContext _) { if (!IsGameplayBlocked) OnSetStart?.Invoke(); }
+    private void TakeStarted(InputAction.CallbackContext _) { if (!IsGameplayBlocked) OnTakeStart?.Invoke(); }
+    private void CancelPerformed(InputAction.CallbackContext _) { if (!IsGameplayBlocked) OnCancelSelect?.Invoke(); }
+    private void DebugPerformed(InputAction.CallbackContext _) { if (!IsGameplayBlocked) OnDebug?.Invoke(); }
 }

@@ -25,6 +25,7 @@ public class InputManager : MonoBehaviour
     [HideInInspector] public InputAction cameraRight = default;
     [HideInInspector] public InputAction cameraLeft = default;
     [HideInInspector] public InputAction debugInput = default;
+    [HideInInspector] public InputAction toggleRoomOverviewInput = default;
     #endregion
 
     #region UI INPUTS
@@ -83,6 +84,7 @@ public class InputManager : MonoBehaviour
         cameraRight = playerInputs.Player.CameraRight;
         cameraLeft = playerInputs.Player.CameraLeft;
         debugInput = playerInputs.Player.Debug;
+        toggleRoomOverviewInput = playerInputs.Player.ToggleRoomOverview;
 
         rotate = playerInputs.UI.Rotate;
         click = playerInputs.UI.Click;

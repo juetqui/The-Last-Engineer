@@ -34,6 +34,9 @@ public class PlayerModel
     private float _speedFraction = 0f;
 
     public bool IsDashing { get { return _isDashing; } }
+    // isGrounded flickers for single frames (moving platforms, tiny downward moves); the coyote
+    // window smooths it, same tolerance the dash uses.
+    public bool IsGroundedWithCoyoteTime => _cc.isGrounded || _coyoteTimeCounter > 0f;
     public bool CanDash { get { return _canDash; } }
     /// <summary>Fraction (0..1) of the max move speed applied this frame; drives the walk/run blend.</summary>
     public float SpeedFraction => _speedFraction;

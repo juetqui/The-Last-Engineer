@@ -8,6 +8,10 @@
 //                          Batcher is unaffected.
 //   _FloorOccluderPass   : set to 1 by PlayerXRayFeature around its occluder depth pass, so every
 //                          floor that is even partially hidden is discarded there instead of dithered.
+//   _OverviewBoxWorldToLocal : world -> unit box of the room shown by the Room Overview Mode
+//                          (RoomOverviewController publishes it).
+//   _OverviewClip        : how hidden everything outside that box is (0 = off, 1 = gone). It keeps casting
+//                          shadows, so the room's lighting doesn't change while the outside disappears.
 // Unset globals are 0, which means every floor is visible: scenes without a manager look normal.
 
 #ifndef FLOOR_DITHER_INCLUDED
@@ -18,6 +22,8 @@ float4 _FloorFade;
 float _FloorOccluderPass;
 float4x4 _DitherVolumeWorldToLocal[4];
 float4 _DitherVolumeFade;
+float4x4 _OverviewBoxWorldToLocal;
+float _OverviewClip;
 
 // Same 4x4 Bayer thresholds as Shader Graph's Dither node, so the pattern matches the old floor shader.
 static const float FLOOR_DITHER_THRESHOLDS[16] =
@@ -54,12 +60,28 @@ float FloorDither_VolumeFade(float3 positionWS)
     return fade;
 }
 
+float FloorDither_OverviewFade(float3 positionWS)
+{
+    // Uniform branch: outside the Room Overview Mode this costs nothing.
+    if (_OverviewClip <= 0.0)
+        return 0.0;
+
+#if defined(SHADERPASS) && defined(SHADERPASS_SHADOWCASTER) && (SHADERPASS == SHADERPASS_SHADOWCASTER)
+    // The outside keeps casting shadows into the room.
+    return 0.0;
+#else
+    float3 local = mul(_OverviewBoxWorldToLocal, float4(positionWS, 1.0)).xyz;
+    return all(abs(local) <= 0.5) ? 0.0 : _OverviewClip;
+#endif
+}
+
 // Visibility is 1 (keep) or 0 (discard). Multiply it into Alpha; opaque graphs need Alpha Clip on.
 // Only a _float version: it takes a world position, which must not drop to half precision, so the
 // Custom Function node is set to Single precision.
 void FloorDither_float(float3 PositionWS, float4 ScreenPosition, out float Visibility)
 {
     float fade = max(FloorDither_Fade(PositionWS.y), FloorDither_VolumeFade(PositionWS));
+    fade = max(fade, FloorDither_OverviewFade(PositionWS));
 
     if (_FloorOccluderPass > 0.5)
     {

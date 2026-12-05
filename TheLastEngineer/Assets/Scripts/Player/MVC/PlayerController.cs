@@ -76,6 +76,12 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     private Func<IGlitchSwapTarget, bool> _canSwapFilter;
 
     public bool IsDead { get { return _isDead; } }
+    // Read-only views for systems that must not start while another one holds the player
+    // (Room Overview Mode). CanMove is the shared SetCanMove flag (cinematic, dialogue, inspection).
+    public bool CanMove => _canMove;
+    public bool IsDashing => _model != null && _model.IsDashing;
+    public bool IsGroundedWithCoyoteTime => _model != null && _model.IsGroundedWithCoyoteTime;
+    public InputHandler InputHandler => _input;
     public Vector3 TeleportPos {  get { return _teleportPos; } }
     public PlayerNodeHandler NodeHandler => _nodeHandler;
     public PlayerData Data => _playerData;
