@@ -25,7 +25,6 @@ public class RoomOverviewController : MonoBehaviour
     // nothing consumed after this many frames is dropped so it can't hijack an unrelated blend.
     private const int PendingBlendFrameWindow = 2;
     private const float FallbackAspect = 16f / 9f;
-    private const float DefaultHideOutsideObjectsAt = 0.5f;
 
     private enum PendingBlend
     {
@@ -42,8 +41,8 @@ public class RoomOverviewController : MonoBehaviour
     [SerializeField, Min(1)] private int _minimumPriority = DefaultMinimumPriority;
     [Tooltip("Log why a toggle press was ignored (room not found, incompatible state) also in release builds. The Editor and development builds always log it.")]
     [SerializeField] private bool _debugLogs = false;
-    [Tooltip("Point of the transition (0-1) where objects entirely outside the room are hidden whole (and shown again on the way back). Shaders with the floor dither node fade continuously instead.")]
-    [SerializeField, Range(0f, 1f)] private float _hideOutsideObjectsAt = DefaultHideOutsideObjectsAt;
+    [Tooltip("Color everything outside the room fades to (sky, fog, background). Needs the Room Overview Blackout full screen pass on the URP renderer.")]
+    [SerializeField] private Color _outsideColor = Color.black;
 
     private readonly RoomOverviewStateMachine _machine = new RoomOverviewStateMachine();
     private readonly ShadowsOnlyRendererOverride _occlusion = new ShadowsOnlyRendererOverride();
@@ -178,7 +177,9 @@ public class RoomOverviewController : MonoBehaviour
 
         AnimationCurve curve = _activeRoom.BlendCurve;
         float amount = _machine.OverviewAmount;
-        _outsideMask.SetAmount(curve != null ? curve.Evaluate(amount) : amount, _hideOutsideObjectsAt);
+        // Whole objects only once fully in: until then the blackout pass is still fading them.
+        bool fullyIn = _machine.State == RoomOverviewState.Overview;
+        _outsideMask.SetAmount(curve != null ? curve.Evaluate(amount) : amount, fullyIn);
     }
     #endregion
 
@@ -221,7 +222,7 @@ public class RoomOverviewController : MonoBehaviour
         ApplyShot(room.ComputeShot(OutputAspect));
         _playerInput.AddGameplayBlocker(this);
         _occlusion.Apply(room.HiddenDuringOverview);
-        if (room.HideOutsideRoom) _outsideMask.Begin(room.VisibleWorldToUnitBox, room.VisibleWorldBounds);
+        if (room.HideOutsideRoom) _outsideMask.Begin(room.VisibleWorldToUnitBox, room.VisibleWorldBounds, _outsideColor);
 
         // Override first: the Brain creates the blend on its next update after the priority change.
         RequestBlend(PendingBlend.Enter, room.EnterDuration, room.BlendCurve);
