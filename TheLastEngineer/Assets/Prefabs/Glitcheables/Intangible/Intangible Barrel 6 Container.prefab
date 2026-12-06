@@ -297,7 +297,7 @@ VisualEffect:
   m_PropertySheet:
     m_Float:
       m_Array:
-      - m_Value: 1
+      - m_Value: 0
         m_Name: RepelWeight
         m_Overridden: 1
       - m_Value: 0.2
@@ -5290,6 +5290,7 @@ GameObject:
   - component: {fileID: 2036674498981163825}
   - component: {fileID: 5435589663923488014}
   - component: {fileID: 1690725156369995702}
+  - component: {fileID: 3495523016437846063}
   m_Layer: 0
   m_Name: Intangible Ghost
   m_TagString: Untagged
@@ -5369,3 +5370,20 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &3495523016437846063
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8622084214159615972}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 514e44c8fe01cae43a094a5639a0f56b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IntangibleGhost
+  _intangible: {fileID: 179789494026971700}
+  _renderer: {fileID: 1690725156369995702}
+  _targetAlpha: 1
+  _fadeTime: 0.4
+  _ease: 4

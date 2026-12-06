@@ -312,7 +312,7 @@ VisualEffect:
       m_Array: []
     m_Vector3f:
       m_Array:
-      - m_Value: {x: -117, y: 16, z: 390.99994}
+      - m_Value: {x: -158, y: -39.00004, z: 581.5}
         m_Name: RepelPos_position
         m_Overridden: 1
       - m_Value: {x: 1, y: 1, z: 0.6}
@@ -454,6 +454,7 @@ GameObject:
   - component: {fileID: 2519291310009337077}
   - component: {fileID: 3371721366923023812}
   - component: {fileID: 431338301683852736}
+  - component: {fileID: 10345895260182339}
   m_Layer: 0
   m_Name: Intangible Ghost
   m_TagString: Untagged
@@ -533,6 +534,23 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &10345895260182339
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3249397067217619212}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 514e44c8fe01cae43a094a5639a0f56b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IntangibleGhost
+  _intangible: {fileID: 8274637287720969292}
+  _renderer: {fileID: 431338301683852736}
+  _targetAlpha: 1
+  _fadeTime: 0.4
+  _ease: 4
 --- !u!1001 &1182013367832047930
 PrefabInstance:
   m_ObjectHideFlags: 0
