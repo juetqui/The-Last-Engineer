@@ -107,12 +107,31 @@ sprites por dispositivo.
      la curva de la transición. Implementado en `FloorDither.hlsl` (`_OverviewBoxWorldToLocal`,
      `_OverviewClip`).
    - **Cualquier otro renderer** (URP Lit, partículas, VFX) cuyos bounds quedan totalmente afuera se
-     oculta entero cuando la transición pasa `Hide Outside Objects At` (controlador, 0.5 por defecto),
-     y vuelve al regresar.
+     oculta entero recién cuando la cámara terminó de llegar, y vuelve apenas empieza la salida.
+     Mientras tanto la pasada de pantalla completa (abajo) los funde progresivamente a negro, así que
+     el cambio no se nota. Sin ese feature instalado, estos objetos aparecen/desaparecen de golpe al
+     final/inicio de la transición.
    En ambos casos lo de afuera sigue proyectando sombras, así que la iluminación de la sala no cambia.
    Limitación: un objeto con URP Lit que cruza el borde de la caja se ve entero (no se puede recortar
-   sin el nodo); para recortarlo, pasarlo a S_Objects. El fondo que queda es el del cielo/clear color
-   de la cámara.
+   sin el nodo); para recortarlo, pasarlo a S_Objects.
+   - **Fondo (cielo, niebla FOG, todo lo demás):** se funde a `Outside Color` del controlador (negro
+     por defecto) con una pasada de pantalla completa. Configuración única en el Editor:
+     1. Crear un material: `Create > Material`, nombre `M_RoomOverviewBlackout`, shader
+        `Hidden/TheLastEngineer/RoomOverviewBlackout` (`Art-2/Shaders/ShaderScript/S_RoomOverviewBlackout.shader`).
+     2. Abrir `Assets/RenderPipeline/TheLastEngineerHQ_Renderer` (el renderer de la calidad Ultra) >
+        `Add Renderer Feature` > **Full Screen Pass Renderer Feature**. Nombre: `Room Overview Blackout`.
+     3. En el feature: **Pass Material** = `M_RoomOverviewBlackout`, **Injection Point** = *Before
+        Rendering Post Processing* (el bloom de la sala se derrama sobre el negro; *After* da un negro
+        puro), **Fetch Color Buffer** activado, **Requirements** = *Depth*.
+     4. El pipeline `TheLastEngineerHQ` ya tiene *Depth Texture* activado. Si se juega con otra calidad,
+        repetir el paso 2-3 en su renderer y activar *Depth Texture* en su pipeline asset.
+     Un píxel con geometría se conserva si esa geometría está sobre la planta de la caja (vista desde
+     arriba, a cualquier altura); así las salas vecinas nunca se cuelan. Un píxel sin geometría (cielo,
+     vacío, o un láser/brillo transparente sobre ellos) se conserva si el rayo de la cámara pasa por la
+     planta a media altura de la caja. Las paredes internas se ven del color de su tapa: si es negra,
+     parecen franjas negras; eso es arte, no el modo (probarlo con `Outside Color` en rojo).
+     Sin el feature, el modo funciona igual pero el fondo queda visible. Fuera del modo el pase es una
+     copia simple (costo mínimo de una pasada de pantalla completa).
 9. `Overview Available` en off desactiva el modo en esa sala (el botón no hace nada ahí).
 
 Una sala sin config, con tamaño inválido o con el modo desactivado no activa el modo ni bloquea al
