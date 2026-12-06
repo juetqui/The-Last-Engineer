@@ -19,3 +19,11 @@ public enum InteractablePriority
     Highest = 3,
     MaxPriority = 4,
 }
+
+// Which of the player's detection spheres registers an interactable: Near is the small one,
+// Far the wide one. Each PlayerInteractionDetector only accepts its own category.
+public enum InteractionRange
+{
+    Near = 0,
+    Far = 1,
+}

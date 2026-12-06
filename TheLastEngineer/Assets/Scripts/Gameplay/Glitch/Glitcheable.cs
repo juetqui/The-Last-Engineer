@@ -16,6 +16,7 @@ public class Glitcheable : MonoBehaviour, IGlitchSwapTarget, IProximityListener
     public InteractablePriority Priority => InteractablePriority.Highest;
     public Transform Transform => transform;
     public bool RequiresHoldInteraction => false;
+    public InteractionRange Range => InteractionRange.Far;
     public GlitchContainerKind Kind => GlitchContainerKind.Glitcheable;
     #endregion
 

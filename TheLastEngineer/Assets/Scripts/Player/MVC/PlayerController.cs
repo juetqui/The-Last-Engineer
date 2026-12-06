@@ -18,7 +18,10 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     [SerializeField] private FollowController _followController;
     [Tooltip("Optional. With one camera per room, movement and respawn follow the switcher's live camera.")]
     [SerializeField] private RoomCameraSwitcher _cameraSwitcher;
+    [Tooltip("Esfera grande (Range = Far): solo Glitcheable e Intangible.")]
     [SerializeField] private PlayerInteractionDetector _interactionDetector;
+    [Tooltip("Esfera chica (Range = Near): el resto de los interactuables.")]
+    [SerializeField] private PlayerInteractionDetector _nearInteractionDetector;
     
     [Header("Debug")]
     [SerializeField] private bool debug = false;
@@ -118,6 +121,14 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
         if (_interactionDetector != null)
             _interactionDetector.Initialize(_interactableHandler, this, _obstruction,
                 _playerData.interactionRadius, _playerData.losCheckInterval, _playerData.losDebounceTime);
+
+        // Mismo handler para los dos: cada detector filtra por IInteractable.Range, así que nunca
+        // fichan el mismo interactuable.
+        if (_nearInteractionDetector != null)
+            _nearInteractionDetector.Initialize(_interactableHandler, this, _obstruction,
+                _playerData.closeInteractionRadius, _playerData.losCheckInterval, _playerData.losDebounceTime);
+        else
+            Debug.LogWarning("PlayerController: falta asignar _nearInteractionDetector; nodos, teleports y conexiones no se van a detectar.", this);
 
         _model = new PlayerModel(CC, transform, _playerData, _collider);
         View = new PlayerView(gameObject, _renderer, _walkPS, _orbitPS, _animator, _walkSource, _fxSource, _playerData, _defaultPS, _corruptedPS, _teleportPS);
@@ -360,15 +371,34 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     // de colliders solapados a la vez. Sacarlo solo del handler lo deja imposible de re-registrar.
     public void RemoveInteractable(IInteractable interactable)
     {
-        if (_interactionDetector != null) _interactionDetector.Forget(interactable);
+        var detector = DetectorFor(interactable);
+
+        if (detector != null) detector.Forget(interactable);
         else _interactableHandler.Remove(interactable);
     }
 
     // Re-anuncia un interactuable que se movió o reactivó su collider dentro del radio.
     public void RescanInteractable(IInteractable interactable, Collider coll)
-        => _interactionDetector?.Rescan(interactable, coll);
+    {
+        var detector = DetectorFor(interactable);
+        if (detector != null) detector.Rescan(interactable, coll);
+    }
 
-    // Solo distancia al radio del detector: ignora línea de visión y registro.
+    // Cada interactuable lo registra un solo detector, el de su categoría.
+    private PlayerInteractionDetector DetectorFor(IInteractable interactable)
+    {
+        if (interactable == null) return null;
+
+        if (_nearInteractionDetector != null && _nearInteractionDetector.Accepts(interactable))
+            return _nearInteractionDetector;
+
+        if (_interactionDetector != null && _interactionDetector.Accepts(interactable))
+            return _interactionDetector;
+
+        return null;
+    }
+
+    // Solo distancia al radio de la esfera grande: ignora línea de visión y registro.
     public bool IsInInteractionRange(Collider coll)
         => _interactionDetector != null && _interactionDetector.IsInRange(coll);
 
@@ -561,6 +591,7 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
         // Sin esto el set de solapados queda con entradas fantasma y cualquier interactuable que
         // siga dentro del radio al reaparecer no vuelve a entrar a la lista nunca.
         if (_interactionDetector != null) _interactionDetector.ResetTracking();
+        if (_nearInteractionDetector != null) _nearInteractionDetector.ResetTracking();
 
         if (cause == CauseOfDeath.Laser)
             View.DeathSound();

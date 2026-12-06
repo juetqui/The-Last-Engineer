@@ -54,6 +54,12 @@ public class PlayerInteractionDetector : MonoBehaviour
 
     private static readonly System.Predicate<Collider> IsMissing = coll => coll == null;
 
+    // El jugador tiene dos detectores (esfera chica y grande) escribiendo en el mismo handler.
+    // Cada uno acepta solo su categoría: si los dos ficharan el mismo interactuable, la baja de uno
+    // lo sacaría de la lista aunque el otro todavía lo considere dentro.
+    [Tooltip("Categoría de interactuables que registra esta esfera (IInteractable.Range).")]
+    [SerializeField] private InteractionRange _range = InteractionRange.Far;
+
     private InteractableHandler _handler;
     private PlayerController _player;
     private IObstructionChecker _obstruction;
@@ -83,6 +89,10 @@ public class PlayerInteractionDetector : MonoBehaviour
             return _sphere.radius * maxScale;
         }
     }
+
+    public InteractionRange Range => _range;
+
+    public bool Accepts(IInteractable interactable) => interactable != null && interactable.Range == _range;
 
     private Vector3 Center => _sphere == null ? transform.position : transform.TransformPoint(_sphere.center);
 
@@ -190,7 +200,7 @@ public class PlayerInteractionDetector : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         var interactable = other.GetComponentInParent<IInteractable>();
-        if (interactable == null) return;
+        if (!Accepts(interactable)) return;
 
         Track(interactable, other);
     }
@@ -198,7 +208,7 @@ public class PlayerInteractionDetector : MonoBehaviour
     private void OnTriggerExit(Collider other)
     {
         var interactable = other.GetComponentInParent<IInteractable>();
-        if (interactable == null) return;
+        if (!Accepts(interactable)) return;
 
         Untrack(interactable, other);
     }
@@ -211,7 +221,7 @@ public class PlayerInteractionDetector : MonoBehaviour
     /// </summary>
     public void Rescan(IInteractable interactable, Collider coll)
     {
-        if (_handler == null || interactable == null || coll == null) return;
+        if (_handler == null || coll == null || !Accepts(interactable)) return;
 
         if (IsInRange(coll)) Track(interactable, coll);
         else Untrack(interactable, coll);
@@ -240,7 +250,9 @@ public class PlayerInteractionDetector : MonoBehaviour
     /// </summary>
     public void Forget(IInteractable interactable)
     {
-        if (interactable == null) return;
+        // Sin el filtro, el detector de la otra categoría caería en el else y sacaría del handler
+        // un interactuable que no es suyo.
+        if (!Accepts(interactable)) return;
 
         if (_overlaps.TryGetValue(interactable, out var tracked))
         {

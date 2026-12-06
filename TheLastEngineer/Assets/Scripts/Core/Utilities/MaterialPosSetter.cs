@@ -9,6 +9,6 @@ public class MaterialPosSetter : MonoBehaviour
     private void Awake()
     {
         _renderer = GetComponent<Renderer>();
-        _renderer.material.SetVector("_minMaxPos", targetMinMaxPos);
+        _renderer.material.SetVector("_MinMaxPos", targetMinMaxPos);
     }
 }

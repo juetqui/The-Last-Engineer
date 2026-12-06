@@ -44,7 +44,11 @@ public class PlayerData : ScriptableObject
     public float CameraHoldRetargetAngle => _cameraHoldRetargetAngle;
 
     [Header("Interaction")]
+    [Tooltip("Radio de la esfera grande: solo registra Glitcheable e Intangible (InteractionRange.Far).")]
     public float interactionRadius = 2.5f;
+
+    [Tooltip("Radio de la esfera chica: registra el resto de los interactuables (InteractionRange.Near).")]
+    public float closeInteractionRadius = 1.5f;
 
     [Tooltip("Cada cuánto se recalcula la línea de visión de los interactuables en rango. 0 = todos los frames.")]
     public float losCheckInterval = 0f;
