@@ -1,4 +1,5 @@
 using System;
+using PrimeTween;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -6,51 +7,157 @@ using UnityEngine.SceneManagement;
 
 public class PauseGameController : MonoBehaviour
 {
-    [SerializeField] private GameObject _resumeBtn;
+    private const float HiddenScale = 0f;
+    private const float ShownScale = 1f;
+
+    [Header("Panels")]
+    [Tooltip("Resume / Options / Restart / Menu / Exit.")]
+    [SerializeField] private MenuPanel _pausePanel;
+    [SerializeField] private OptionsPanel _optionsPanel;
+
+    [Header("Transition")]
+    [Tooltip("Panel that scales in/out. Not the root: the root is a Canvas and Unity drives its scale.")]
+    [SerializeField] private RectTransform _menuPanel;
+    [SerializeField] private Ease _transitionEase = Ease.OutBack;
+    [SerializeField, Min(0f)] private float _transitionDuration = 0.25f;
 
     private Canvas _canvas = default;
-    private CanvasButtonStateController _canvasController = default;
+    private UIScaleTween _scaleTween = default;
+    private MenuNavigator _navigator = default;
+    private Action _onShown = default;
+    private Action _onHidden = default;
 
     private bool _isPaused = false;
+    // Pause input and the Resume button are ignored while the menu is scaling in or out.
+    private bool _isTransitioning = false;
 
     /// <summary>Raised with true when the game pauses and false when it resumes (or leaves to another scene).</summary>
     public event Action<bool> PauseChanged;
+
+    private bool IsInOptions => _navigator.Current == (IMenuPanel)_optionsPanel.Panel;
+
+    private void Awake()
+    {
+        if (_pausePanel == null || _optionsPanel == null)
+        {
+            Debug.LogError($"{nameof(PauseGameController)}: assign the pause and options panels; the pause menu is disabled.", this);
+            enabled = false;
+            return;
+        }
+
+        // Unscaled time: the menu animates while Time.timeScale is 0.
+        _scaleTween = new UIScaleTween(HiddenScale, ShownScale, _transitionDuration, _transitionEase, useUnscaledTime: true);
+        _navigator = new MenuNavigator(_pausePanel);
+        _onShown = HandleShown;
+        _onHidden = HandleHidden;
+
+        if (_menuPanel == null)
+            Debug.LogError($"{nameof(PauseGameController)}: no menu panel assigned, the pause menu will open and close without a transition.", this);
+    }
 
     private void Start()
     {
         _canvas = GetComponent<Canvas>();
         _canvas.enabled = false;
+        _scaleTween.SnapHidden(_menuPanel);
+        _navigator.Reset(_pausePanel);
 
-        // The CanvasButtonStateController has a bool that enables or disables the buttons in the Awake method.
-        // In this case the pause menu will never be enabled at the start,
-        // so the bool will be set to false in the prefab to avoid calling the method again here.
-        _canvasController = GetComponent<CanvasButtonStateController>();
         Cursor.visible = false;
         Cursor.lockState = CursorLockMode.Locked;
         EventSystem.current.firstSelectedGameObject = null;
-        InputManager.Instance.pauseInput.started += PauseGame;
+
+        _optionsPanel.BackRequested += OnOptionsBack;
+
+        // Player/Pause opens the menu; once paused only the PauseUI map is enabled, so PauseUI/Pause closes it.
+        InputManager.Instance.pauseInput.started += OnPauseInput;
+        InputManager.Instance.pauseUIInput.started += OnPauseInput;
     }
 
-    private void PauseGame(InputAction.CallbackContext context)
+    private void OnDestroy()
     {
-        _isPaused = !_isPaused;
-        SetTimescale(_isPaused);
+        _scaleTween?.Stop(_menuPanel);
 
-        if (_isPaused)
-        {
-            Cursor.visible = true;
-            Cursor.lockState = CursorLockMode.None;
-        }
-        else
-        {
-            RestoreCursor();
-        }
+        if (_optionsPanel != null) _optionsPanel.BackRequested -= OnOptionsBack;
+
+        if (InputManager.Instance == null) return;
+
+        InputManager.Instance.pauseInput.started -= OnPauseInput;
+        InputManager.Instance.pauseUIInput.started -= OnPauseInput;
     }
 
+    private void OnPauseInput(InputAction.CallbackContext context)
+    {
+        // Every input waits for the running transition, scale or panel fade.
+        if (_isTransitioning || _navigator.IsTransitioning) return;
+
+        if (!_isPaused) PauseGame();
+        else if (IsInOptions) ShowPausePanel();
+        else ResumeGame();
+    }
+
+    private void PauseGame()
+    {
+        if (_isPaused || _isTransitioning) return;
+
+        _isPaused = true;
+        _isTransitioning = true;
+        ApplyPausedState();
+
+        Cursor.visible = true;
+        Cursor.lockState = CursorLockMode.None;
+
+        if (_menuPanel == null) HandleShown();
+        else _scaleTween.Show(_menuPanel, _onShown);
+    }
+
+    /// <summary>Closes the menu with the transition; the game resumes once it has shrunk. Also the Resume button's target.</summary>
     public void ResumeGame()
     {
+        if (!_isPaused || _isTransitioning || _navigator.IsTransitioning) return;
+
+        _isTransitioning = true;
+        if (IsInOptions) _optionsPanel.Commit();
+
+        // Input off right away so nothing can be pressed while the menu shrinks.
+        _navigator.Lock();
+
+        if (_menuPanel == null) HandleHidden();
+        else _scaleTween.Hide(_menuPanel, _onHidden);
+    }
+
+    /// <summary>The Options button's target: fades the pause panel out and the options panel in.</summary>
+    public void ShowOptions()
+    {
+        if (!_isPaused || _isTransitioning) return;
+
+        _navigator.GoTo(_optionsPanel.Panel);
+    }
+
+    private void OnOptionsBack()
+    {
+        if (UIButtonsManager.Instance != null) UIButtonsManager.Instance.PlaySoundClick();
+
+        ShowPausePanel();
+    }
+
+    private void ShowPausePanel()
+    {
+        if (!_isPaused || _isTransitioning) return;
+
+        if (_navigator.GoTo(_pausePanel)) _optionsPanel.Commit();
+    }
+
+    private void HandleShown()
+    {
+        _isTransitioning = false;
+        _navigator.Unlock();
+    }
+
+    private void HandleHidden()
+    {
+        _isTransitioning = false;
         _isPaused = false;
-        SetTimescale(_isPaused);
+        ApplyResumedState();
         RestoreCursor();
     }
 
@@ -74,37 +181,46 @@ public class PauseGameController : MonoBehaviour
         GoToScene(currentScene);
     }
 
+    /// <summary>Leaves without the transition: the scene is about to change.</summary>
     public void GoToScene(string scene)
     {
-        SetTimescale(false);
+        _scaleTween.Stop(_menuPanel);
+        if (IsInOptions) _optionsPanel.Commit();
+
+        _isTransitioning = false;
+        _isPaused = false;
+        ApplyResumedState();
         LevelLoader.Instance.SetScene(scene);
     }
 
     public void GoToDesktop()
     {
+        if (IsInOptions) _optionsPanel.Commit();
+
         Application.Quit();
     }
 
-    private void SetTimescale(bool isPaused)
+    private void ApplyPausedState()
     {
-        Time.timeScale = isPaused ? 0.0f : 1.0f;
-        _canvas.enabled = isPaused;
-        PauseChanged?.Invoke(isPaused);
+        Time.timeScale = 0.0f;
+        _canvas.enabled = true;
+        PauseChanged?.Invoke(true);
 
-        if (isPaused)
-        {
-            EventSystem.current.firstSelectedGameObject = _resumeBtn;
-            EventSystem.current.SetSelectedGameObject(_resumeBtn);
-            _canvasController.EnableButtons();
-            InputManager.Instance.UpdateActionMap(ActionMaps.PauseUI);
-            UIButtonsManager.Instance.PlaySoundOpenMenu();
-        }
-        else
-        {
-            EventSystem.current.firstSelectedGameObject = null;
-            EventSystem.current.SetSelectedGameObject(null);
-            _canvasController.DisableButtons();
-            InputManager.Instance.UpdateToLastActionMap();
-        }
+        // Opens on the pause panel, locked until the menu has finished scaling in.
+        _navigator.Reset(_pausePanel);
+        InputManager.Instance.UpdateActionMap(ActionMaps.PauseUI);
+        UIButtonsManager.Instance.PlaySoundOpenMenu();
+    }
+
+    private void ApplyResumedState()
+    {
+        Time.timeScale = 1.0f;
+        _canvas.enabled = false;
+        PauseChanged?.Invoke(false);
+
+        _navigator.Reset(_pausePanel);
+        EventSystem.current.firstSelectedGameObject = null;
+        EventSystem.current.SetSelectedGameObject(null);
+        InputManager.Instance.UpdateToLastActionMap();
     }
 }

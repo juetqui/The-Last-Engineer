@@ -13,18 +13,22 @@ public class UIScaleTween
     private readonly float _maxScale;
     private readonly float _duration;
     private readonly Ease _ease;
+    private readonly bool _useUnscaledTime;
 
     public float MinScale => _minScale;
 
-    public UIScaleTween(float minScale, float maxScale, float duration, Ease ease)
+    /// <param name="useUnscaledTime">true para UI que anima con el juego pausado (Time.timeScale = 0).</param>
+    public UIScaleTween(float minScale, float maxScale, float duration, Ease ease, bool useUnscaledTime = false)
     {
         _minScale = minScale;
         _maxScale = maxScale;
         _duration = duration;
         _ease = ease;
+        _useUnscaledTime = useUnscaledTime;
     }
 
-    public void Show(RectTransform rect)
+    /// <summary>onShown corre recien cuando termino de agrandarse, con la misma regla que Hide.</summary>
+    public void Show(RectTransform rect, Action onShown = null)
     {
         if (rect == null) return;
 
@@ -34,7 +38,9 @@ public class UIScaleTween
         // punto de partida para que un show pegado a un hide no arranque de una escala media.
         rect.localScale = Vector3.one * _minScale;
 
-        Tween.Scale(rect, _maxScale, _duration, _ease);
+        var tween = Tween.Scale(rect, _maxScale, _duration, _ease, useUnscaledTime: _useUnscaledTime);
+
+        if (onShown != null) tween.OnComplete(onShown, warnIfTargetDestroyed: false);
     }
 
     /// <summary>
@@ -47,7 +53,7 @@ public class UIScaleTween
 
         Stop(rect);
 
-        var tween = Tween.Scale(rect, _minScale, _duration, _ease);
+        var tween = Tween.Scale(rect, _minScale, _duration, _ease, useUnscaledTime: _useUnscaledTime);
 
         if (onHidden != null) tween.OnComplete(onHidden, warnIfTargetDestroyed: false);
     }
