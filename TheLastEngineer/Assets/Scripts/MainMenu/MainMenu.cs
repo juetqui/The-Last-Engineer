@@ -47,6 +47,8 @@ public class MainMenu : MonoBehaviour
             return;
         }
 
+        ShareEventCamera();
+
         // The first page takes input once the camera has reached it.
         _navigator = new MenuNavigator(_startPanel);
         _navigator.Reset(_startPanel);
@@ -117,6 +119,28 @@ public class MainMenu : MonoBehaviour
         var move = Tween.Position(transform, pose.position, _duration, _tweentype);
 
         if (onArrived != null) move.OnComplete(onArrived, warnIfTargetDestroyed: false);
+    }
+
+    // A page that comes from a prefab can't reference the scene camera, and the menu camera isn't tagged
+    // MainCamera, so a world-space page without an event camera gets no raycasts. It takes the start page's.
+    private void ShareEventCamera()
+    {
+        var startCanvas = _startPanel.GetComponentInParent<Canvas>();
+        Camera eventCamera = startCanvas != null ? startCanvas.worldCamera : null;
+        if (eventCamera == null)
+        {
+            Debug.LogWarning($"{nameof(MainMenu)}: the start page has no event camera to share; world-space pages may not take clicks.", this);
+            return;
+        }
+
+        foreach (var stop in _stops)
+        {
+            if (stop == null || stop.Panel == null) continue;
+
+            var canvas = stop.Panel.GetComponentInParent<Canvas>();
+            if (canvas != null && canvas.renderMode == RenderMode.WorldSpace && canvas.worldCamera == null)
+                canvas.worldCamera = eventCamera;
+        }
     }
 
     private PanelStop FindStop(MenuPanel panel)
