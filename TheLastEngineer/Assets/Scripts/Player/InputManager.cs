@@ -21,6 +21,8 @@ public class InputManager : MonoBehaviour
     [HideInInspector] public InputAction takeInput = default;
     [HideInInspector] public InputAction dashInput = default;
     [HideInInspector] public InputAction pauseInput = default;
+    // Pause also lives in the PauseUI map: once paused the Player map is disabled, so this is what closes the menu.
+    [HideInInspector] public InputAction pauseUIInput = default;
     [HideInInspector] public InputAction resetCamInput = default;
     [HideInInspector] public InputAction cameraRight = default;
     [HideInInspector] public InputAction cameraLeft = default;
@@ -80,6 +82,7 @@ public class InputManager : MonoBehaviour
         setInput = playerInputs.Player.Set;
         takeInput = playerInputs.Player.Take;
         pauseInput = playerInputs.Player.Pause;
+        pauseUIInput = playerInputs.PauseUI.Pause;
         resetCamInput = playerInputs.Player.ResetCam;
         cameraRight = playerInputs.Player.CameraRight;
         cameraLeft = playerInputs.Player.CameraLeft;

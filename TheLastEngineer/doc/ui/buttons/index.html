@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Botones sci-fi · wireframes</title>
+<style>
+  body { margin: 0; background: #040a14; color: #cfe9ee; font-family: Bahnschrift, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 1; display: flex; gap: 16px; align-items: center; padding: 12px 24px; background: #07111f; border-bottom: 1px solid #16303f; }
+  header h1 { font-size: 16px; font-weight: 600; margin: 0 auto 0 0; color: #7ff3f7; }
+  button { background: #0e2a36; color: #cfe9ee; border: 1px solid #2a8c99; border-radius: 4px; padding: 5px 12px; font: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #2a8c99; color: #04141c; }
+  #layer { min-width: 280px; font-family: Consolas, monospace; font-size: 13px; color: #8fb3c2; }
+  main { display: flex; justify-content: center; padding: 32px; }
+  #stage { transform-origin: top center; }
+  #stage svg { display: block; }
+  .hl { outline: 1px dashed #ff5ad8; filter: drop-shadow(0 0 4px #ff5ad8); }
+  .hide-captions [id^="Caption_"] { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Botones sci-fi · wireframes (12)</h1>
+  <span id="layer">Pasá el mouse por un botón para ver su capa</span>
+  <button data-zoom="1" aria-pressed="true">1×</button>
+  <button data-zoom="1.5">1.5×</button>
+  <button data-zoom="2">2×</button>
+  <button id="captions" aria-pressed="true">Captions</button>
+</header>
+<main><div id="stage"></div></main>
+<script>
+  const stage = document.getElementById('stage');
+  const layerLabel = document.getElementById('layer');
+  const zoomButtons = document.querySelectorAll('[data-zoom]');
+  let highlighted = null;
+
+  fetch('Buttons_Wireframes_Figma.svg', { cache: 'no-store' })
+    .then(r => r.text())
+    .then(svg => { stage.innerHTML = svg; })
+    .catch(err => { stage.textContent = 'No se pudo cargar el SVG: ' + err.message; });
+
+  zoomButtons.forEach(b => b.addEventListener('click', () => {
+    stage.style.transform = `scale(${b.dataset.zoom})`;
+    zoomButtons.forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+  }));
+
+  document.getElementById('captions').addEventListener('click', e => {
+    const on = stage.classList.toggle('hide-captions');
+    e.currentTarget.setAttribute('aria-pressed', String(!on));
+  });
+
+  stage.addEventListener('mouseover', e => {
+    const layer = e.target.closest('[id^="Btn"]:not([id^="Btn_"])') || e.target.closest('[id^="Btn_"]');
+    if (highlighted) highlighted.classList.remove('hl');
+    highlighted = layer;
+    if (!layer) { layerLabel.textContent = 'Pasá el mouse por un botón para ver su capa'; return; }
+    layer.classList.add('hl');
+    const group = layer.closest('[id^="Btn_"]');
+    layerLabel.textContent = group && group !== layer ? `${group.id} / ${layer.id}` : layer.id;
+  });
+</script>
+</body>
+</html>
