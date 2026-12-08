@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// Short event played after the reactor's inspectionable is cleaned: once the inspection closes and the
 /// camera finishes blending back from it, the player's input is locked and, behind panel fades (no
 /// camera blend is ever visible), the event camera takes over, the proximity feedback is told to stop
-/// (<see cref="FeedbackStopRequested"/>), the zone reports its fade-out finished
+/// (<see cref="FeedbackStopRequested"/>) while the pillar's liquid turns Clean, the zone reports its fade-out finished
 /// (<see cref="ReportFeedbackStopped"/>) and the game camera comes back.
 /// Each <see cref="ProximityFeedbackZone"/> that goes with this reactor references it in the Inspector.
 /// </summary>
@@ -20,6 +20,10 @@ public class ReactorCleaningController : MonoBehaviour
 
     [Header("Trigger")]
     [SerializeField] private Inspectionable _inspectionable;
+
+    [Header("Pillar")]
+    [Tooltip("Optional. Its liquid turns Clean while the proximity feedback stops; the sequence waits for both.")]
+    [SerializeField] private ReactorPillarController _pillar;
 
     [Header("Fade panel")]
     [SerializeField] private Image _panel;
@@ -43,11 +47,14 @@ public class ReactorCleaningController : MonoBehaviour
     [SerializeField, Min(0f)] private float _afterStopDuration = 1f;
     [Tooltip("Safety limit: longest wait for the zone to report its fade-out finished.")]
     [SerializeField, Min(0f)] private float _feedbackStopTimeout = 3f;
+    [Tooltip("Seconds the pillar's liquid takes to turn Clean, while the proximity feedback stops.")]
+    [SerializeField, Min(0f)] private float _pillarColorDuration = 1f;
     [SerializeField] private Ease _easeType = Ease.InOutSine;
 
     private ScannerController _scanner;
     private Coroutine _sequence;
     private Tween _fadeTween;
+    private Tween _pillarTween;
     private int _gameCameraPriority;
     private int _eventCameraPriority;
     private bool _prioritiesChanged;
@@ -164,23 +171,29 @@ public class ReactorCleaningController : MonoBehaviour
         _sequence = null;
     }
 
+    // Waits for both the pillar's color change and the zone's fade-out; the timeout covers only the zone.
     private IEnumerator RequestFeedbackStop()
     {
-        if (FeedbackStopRequested == null) yield break;
+        if (_pillar != null) _pillarTween = _pillar.TransitionToClean(_pillarColorDuration, _easeType);
 
-        // Reset before raising: an inactive zone reports back inside the same call.
-        _feedbackStopped = false;
-        FeedbackStopRequested.Invoke();
-
-        float elapsed = 0f;
-        while (!_feedbackStopped && elapsed < _feedbackStopTimeout)
+        if (FeedbackStopRequested != null)
         {
-            elapsed += Time.deltaTime;
-            yield return null;
+            // Reset before raising: an inactive zone reports back inside the same call.
+            _feedbackStopped = false;
+            FeedbackStopRequested.Invoke();
+
+            float elapsed = 0f;
+            while (!_feedbackStopped && elapsed < _feedbackStopTimeout)
+            {
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+
+            if (!_feedbackStopped)
+                Debug.LogWarning($"[{nameof(ReactorCleaningController)}] '{name}': the proximity feedback did not report its fade-out within {_feedbackStopTimeout} s; continuing.", this);
         }
 
-        if (!_feedbackStopped)
-            Debug.LogWarning($"[{nameof(ReactorCleaningController)}] '{name}': the proximity feedback did not report its fade-out within {_feedbackStopTimeout} s; continuing.", this);
+        while (_pillarTween.isAlive) yield return null;
     }
 
     private IEnumerator Fade(float alpha, float duration)

@@ -1,0 +1,172 @@
+using PrimeTween;
+using UnityEngine;
+
+/// <summary>
+/// Liquid, emissive parts and lights of one reactor pillar. The emissives and lights start Glitched; its
+/// <see cref="ReactorCleaningController"/> calls <see cref="TransitionToClean"/> while it stops the
+/// proximity feedback, and waits for the returned tween.
+/// </summary>
+public class ReactorPillarController : MonoBehaviour
+{
+    private const float TransitionStart = 0f;
+    private const float TransitionEnd = 1f;
+
+    private static readonly int LiquidColorId = Shader.PropertyToID("_Liquid_Color");
+    private static readonly int FluidColorId = Shader.PropertyToID("_Fluid_Color");
+    private static readonly int EmissiveColorId = Shader.PropertyToID("_EmissiveColor");
+
+    [SerializeField] private Renderer[] _liquids;
+    [Tooltip("Their _EmissiveColor is set to Glitched on Awake and turns Clean with the liquid.")]
+    [SerializeField] private Renderer[] _emissives;
+    [Tooltip("Their color is set to Glitched on Awake and turns Clean with the liquid.")]
+    [SerializeField] private Light[] _lights;
+
+    private Color[] _startLiquidColors;
+    private Color[] _startFluidColors;
+    private Color[] _startEmissiveColors;
+    private Color[] _startLightColors;
+    private Color _cleanLiquidColor;
+    private Color _cleanLightColor;
+    private Color _cleanFluidColor;
+    private Color _cleanEmissiveColor;
+    private MaterialPropertyBlock _block;
+    private Tween _transitionTween;
+
+    private void Awake()
+    {
+        _block = new MaterialPropertyBlock();
+        GlitchPalette palette = GlitchPalette.Default;
+
+        _cleanLiquidColor = palette.ColorFor(GlitchState.Clean);
+        _cleanFluidColor = palette.EmissionFor(GlitchState.Clean);
+        _cleanEmissiveColor = palette.EmissionFor(GlitchState.Clean);
+
+        _startLiquidColors = new Color[Count(_liquids)];
+        _startFluidColors = new Color[Count(_liquids)];
+        _startEmissiveColors = new Color[Count(_emissives)];
+        _startLightColors = new Color[_lights != null ? _lights.Length : 0];
+
+        // Light.color is LDR (brightness is its intensity), so lights take the plain palette color.
+        _cleanLightColor = palette.ColorFor(GlitchState.Clean);
+        Color glitchedLightColor = palette.ColorFor(GlitchState.Glitched);
+        for (int i = 0; i < _startLightColors.Length; i++)
+        {
+            if (_lights[i] == null)
+                Debug.LogWarning($"[{nameof(ReactorPillarController)}] '{name}': light {i} is missing; it is skipped.", this);
+            else
+                _lights[i].color = glitchedLightColor;
+        }
+
+        WarnIfInvalid(_liquids, LiquidColorId, "_Liquid_Color");
+        WarnIfInvalid(_liquids, FluidColorId, "_Fluid_Color");
+        WarnIfInvalid(_emissives, EmissiveColorId, "_EmissiveColor");
+
+        SetColor(_emissives, EmissiveColorId, palette.EmissionFor(GlitchState.Glitched));
+    }
+
+    private void OnDisable()
+    {
+        _transitionTween.Stop();
+    }
+
+    /// <summary>Moves every liquid and emissive from its current color to the palette's Clean color.</summary>
+    /// <returns>The running tween; default (not alive) when the change was applied at once.</returns>
+    public Tween TransitionToClean(float duration, Ease ease)
+    {
+        _transitionTween.Stop();
+
+        CaptureCurrent(_liquids, LiquidColorId, _startLiquidColors);
+        CaptureCurrent(_liquids, FluidColorId, _startFluidColors);
+        CaptureCurrent(_emissives, EmissiveColorId, _startEmissiveColors);
+        for (int i = 0; i < _startLightColors.Length; i++)
+            if (_lights[i] != null) _startLightColors[i] = _lights[i].color;
+
+        if (duration <= 0f || !isActiveAndEnabled)
+        {
+            ApplyTransition(this, TransitionEnd);
+            return default;
+        }
+
+        _transitionTween = Tween.Custom(this, TransitionStart, TransitionEnd, duration, ApplyTransition, ease);
+        return _transitionTween;
+    }
+
+    private static void ApplyTransition(ReactorPillarController pillar, float t)
+    {
+        Renderer[] liquids = pillar._liquids;
+        Renderer[] emissives = pillar._emissives;
+        MaterialPropertyBlock block = pillar._block;
+
+        for (int i = 0; i < Count(liquids); i++)
+        {
+            Renderer liquid = liquids[i];
+            if (liquid == null) continue;
+
+            liquid.GetPropertyBlock(block);
+            block.SetColor(LiquidColorId, Color.Lerp(pillar._startLiquidColors[i], pillar._cleanLiquidColor, t));
+            block.SetColor(FluidColorId, Color.Lerp(pillar._startFluidColors[i], pillar._cleanFluidColor, t));
+            liquid.SetPropertyBlock(block);
+        }
+
+        for (int i = 0; i < Count(emissives); i++)
+        {
+            Renderer emissive = emissives[i];
+            if (emissive == null) continue;
+
+            emissive.GetPropertyBlock(block);
+            block.SetColor(EmissiveColorId, Color.Lerp(pillar._startEmissiveColors[i], pillar._cleanEmissiveColor, t));
+            emissive.SetPropertyBlock(block);
+        }
+
+        Light[] lights = pillar._lights;
+        for (int i = 0; i < pillar._startLightColors.Length; i++)
+        {
+            Light light = lights[i];
+            if (light == null) continue;
+
+            light.color = Color.Lerp(pillar._startLightColors[i], pillar._cleanLightColor, t);
+        }
+    }
+
+    // The current value is the property block's override when there is one, else the material's.
+    private void CaptureCurrent(Renderer[] renderers, int propertyId, Color[] into)
+    {
+        for (int i = 0; i < Count(renderers); i++)
+        {
+            Renderer renderer = renderers[i];
+            if (renderer == null || renderer.sharedMaterial == null) continue;
+
+            renderer.GetPropertyBlock(_block);
+            into[i] = _block.HasColor(propertyId)
+                ? _block.GetColor(propertyId)
+                : renderer.sharedMaterial.GetColor(propertyId);
+        }
+    }
+
+    private void SetColor(Renderer[] renderers, int propertyId, Color color)
+    {
+        for (int i = 0; i < Count(renderers); i++)
+        {
+            Renderer renderer = renderers[i];
+            if (renderer == null) continue;
+
+            renderer.GetPropertyBlock(_block);
+            _block.SetColor(propertyId, color);
+            renderer.SetPropertyBlock(_block);
+        }
+    }
+
+    private void WarnIfInvalid(Renderer[] renderers, int propertyId, string propertyName)
+    {
+        for (int i = 0; i < Count(renderers); i++)
+        {
+            Renderer renderer = renderers[i];
+            if (renderer == null || renderer.sharedMaterial == null)
+                Debug.LogWarning($"[{nameof(ReactorPillarController)}] '{name}': renderer {i} has no material; it is skipped.", this);
+            else if (!renderer.sharedMaterial.HasProperty(propertyId))
+                Debug.LogWarning($"[{nameof(ReactorPillarController)}] '{name}': material '{renderer.sharedMaterial.name}' lacks {propertyName}.", this);
+        }
+    }
+
+    private static int Count(Renderer[] renderers) => renderers != null ? renderers.Length : 0;
+}
