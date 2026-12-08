@@ -381,7 +381,6 @@ GameObject:
   - component: {fileID: 8229844710000507966}
   - component: {fileID: 2618992845097769189}
   - component: {fileID: 1864759517374181160}
-  - component: {fileID: 8729257164996548195}
   m_Layer: 6
   m_Name: light
   m_TagString: Untagged
@@ -461,25 +460,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &8729257164996548195
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4117342671872351749}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b94ebe99f4b41874d9c07dd1a73bb978, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ConnectionIndicatorView
-  _connection: {fileID: 0}
-  _light: {fileID: 0}
-  _renderer: {fileID: 0}
-  _lightOff: {r: 0, g: 0, b: 0, a: 0}
-  _emissionOff: {r: 0, g: 0, b: 0, a: 0}
-  _tweenType: 16
-  _duration: 0.6
 --- !u!1 &5829207433386441487
 GameObject:
   m_ObjectHideFlags: 0
@@ -585,6 +565,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ParedFillConnection
   _connection: {fileID: 7591631190372742042}
   duration: 1.2
+  _altEmissionIntensity: 3
 --- !u!1 &5845743357459041662
 GameObject:
   m_ObjectHideFlags: 0
