@@ -1,12 +1,14 @@
 // Room Overview Mode: fades every pixel outside the overviewed room to a flat color (black by default).
 // Used by a Full Screen Pass Renderer Feature (Fetch Color Buffer on, Requirements: Depth).
-// A pixel is "inside" when:
-//   - it shows geometry whose position lies within the room box's footprint (seen from above, at any
+// The room is the union of up to 8 boxes. A pixel is "inside" when, for any of them:
+//   - it shows geometry whose position lies within the box's footprint (seen from above, at any
 //     height), or
 //   - it shows no geometry (sky, void, or a transparent that writes no depth over them) and its view
 //     ray crosses the box's mid-height plane within the footprint.
 // Everything else fades to the outside color with the camera blend.
-//   _OverviewBoxWorldToLocal : world -> unit box of the visible room (RoomOverviewOutsideMask).
+//   _OverviewBoxesWorldToLocal[8] : world -> unit box of each visible box (RoomOverviewOutsideMask). Unused
+//                              slots map every point to (2, 2, 2), outside, so all 8 are tested without a
+//                              count. Must match MaxRoomBoxes in C#.
 //   _OverviewClip            : 0 = off (plain copy), 1 = outside fully replaced; follows the camera blend.
 //   _OverviewOutsideColor    : color the outside fades to. Unset globals are 0: black, and off.
 Shader "Hidden/TheLastEngineer/RoomOverviewBlackout"
@@ -29,7 +31,8 @@ Shader "Hidden/TheLastEngineer/RoomOverviewBlackout"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
-            float4x4 _OverviewBoxWorldToLocal;
+            #define OVERVIEW_MAX_BOXES 8
+            float4x4 _OverviewBoxesWorldToLocal[OVERVIEW_MAX_BOXES];
             float _OverviewClip;
             half4 _OverviewOutsideColor;
 
@@ -47,13 +50,12 @@ Shader "Hidden/TheLastEngineer/RoomOverviewBlackout"
             // Where the segment a -> b (unit-box space) crosses the box's mid-height plane (y = 0).
             // Only called for background pixels, whose segment always runs from the camera to the far
             // plane; a segment that never crosses the plane reports a point far outside the footprint.
+            // Branchless: it runs once per box inside the per-pixel loop.
             float2 CrossingAtMidPlane(float3 a, float3 b)
             {
-                if (a.y < 0.0 || b.y > 0.0)
-                    return float2(2.0, 2.0);
-
+                float crosses = step(0.0, a.y) * step(b.y, 0.0);
                 float t = a.y / max(a.y - b.y, 1e-6);
-                return lerp(a.xz, b.xz, t);
+                return lerp(float2(2.0, 2.0), lerp(a.xz, b.xz, t), crosses);
             }
 
             half4 Frag(Varyings input) : SV_Target
@@ -77,7 +79,8 @@ Shader "Hidden/TheLastEngineer/RoomOverviewBlackout"
                 #endif
 
                 float3 hitWS = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
-                float3 hitLocal = mul(_OverviewBoxWorldToLocal, float4(hitWS, 1.0)).xyz;
+                float3 nearWS = ComputeWorldSpacePosition(uv, UNITY_NEAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
+                float background = isBackground ? 1.0 : 0.0;
 
                 // Geometry is judged by where it is, so neighbouring rooms never leak in. The background
                 // has no position (its "hit" is on the far plane, way off to the side under a perspective
@@ -85,15 +88,19 @@ Shader "Hidden/TheLastEngineer/RoomOverviewBlackout"
                 // rather than the bottom face: the box often reaches far below the floor, and with a
                 // perspective camera rays through the floor's gaps leave such a deep box through a side.
                 // The near-plane start works for perspective and orthographic cameras alike.
-                float2 probe = hitLocal.xz;
-                if (isBackground)
+                // Each box is judged in its own space (own rotation and mid-height plane); inside any = inside.
+                float inside = 0.0;
+                [unroll]
+                for (int i = 0; i < OVERVIEW_MAX_BOXES; i++)
                 {
-                    float3 nearWS = ComputeWorldSpacePosition(uv, UNITY_NEAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
-                    float3 nearLocal = mul(_OverviewBoxWorldToLocal, float4(nearWS, 1.0)).xyz;
-                    probe = CrossingAtMidPlane(nearLocal, hitLocal);
+                    float3 hitLocal = mul(_OverviewBoxesWorldToLocal[i], float4(hitWS, 1.0)).xyz;
+                    float3 nearLocal = mul(_OverviewBoxesWorldToLocal[i], float4(nearWS, 1.0)).xyz;
+                    // Exact select (background is 0 or 1); lerp would lose precision on far-plane hits.
+                    float2 probe = hitLocal.xz * (1.0 - background) + CrossingAtMidPlane(nearLocal, hitLocal) * background;
+                    inside = max(inside, IsInsideFootprint(probe) ? 1.0 : 0.0);
                 }
 
-                float outside = IsInsideFootprint(probe) ? 0.0 : 1.0;
+                float outside = 1.0 - inside;
                 return lerp(color, half4(_OverviewOutsideColor.rgb, color.a), (half)(outside * _OverviewClip));
             }
             ENDHLSL

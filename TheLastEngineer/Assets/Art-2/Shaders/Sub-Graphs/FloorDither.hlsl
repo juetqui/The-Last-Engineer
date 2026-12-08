@@ -8,9 +8,10 @@
 //                          Batcher is unaffected.
 //   _FloorOccluderPass   : set to 1 by PlayerXRayFeature around its occluder depth pass, so every
 //                          floor that is even partially hidden is discarded there instead of dithered.
-//   _OverviewBoxWorldToLocal : world -> unit box of the room shown by the Room Overview Mode
-//                          (RoomOverviewController publishes it).
-//   _OverviewClip        : how hidden everything outside that box is (0 = off, 1 = gone). It keeps casting
+//   _OverviewBoxesWorldToLocal[8] : world -> unit box of each box of the room shown by the Room Overview
+//                          Mode (RoomOverviewOutsideMask publishes them; unused slots map every point
+//                          outside, so all 8 are tested without a count). Must match MaxRoomBoxes in C#.
+//   _OverviewClip        : how hidden everything outside those boxes is (0 = off, 1 = gone). It keeps casting
 //                          shadows, so the room's lighting doesn't change while the outside disappears.
 // Unset globals are 0, which means every floor is visible: scenes without a manager look normal.
 
@@ -22,7 +23,8 @@ float4 _FloorFade;
 float _FloorOccluderPass;
 float4x4 _DitherVolumeWorldToLocal[4];
 float4 _DitherVolumeFade;
-float4x4 _OverviewBoxWorldToLocal;
+#define OVERVIEW_MAX_BOXES 8
+float4x4 _OverviewBoxesWorldToLocal[OVERVIEW_MAX_BOXES];
 float _OverviewClip;
 
 // Same 4x4 Bayer thresholds as Shader Graph's Dither node, so the pattern matches the old floor shader.
@@ -70,8 +72,15 @@ float FloorDither_OverviewFade(float3 positionWS)
     // The outside keeps casting shadows into the room.
     return 0.0;
 #else
-    float3 local = mul(_OverviewBoxWorldToLocal, float4(positionWS, 1.0)).xyz;
-    return all(abs(local) <= 0.5) ? 0.0 : _OverviewClip;
+    // Inside the room = inside any of its boxes.
+    float inside = 0.0;
+    [unroll]
+    for (int i = 0; i < OVERVIEW_MAX_BOXES; i++)
+    {
+        float3 local = mul(_OverviewBoxesWorldToLocal[i], float4(positionWS, 1.0)).xyz;
+        inside = max(inside, all(abs(local) <= 0.5) ? 1.0 : 0.0);
+    }
+    return (1.0 - inside) * _OverviewClip;
 #endif
 }
 

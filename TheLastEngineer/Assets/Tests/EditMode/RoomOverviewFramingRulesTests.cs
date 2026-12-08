@@ -151,5 +151,146 @@ public class RoomOverviewFramingRulesTests
         Assert.That(bounds.size.z, Is.EqualTo(2f * Mathf.Sqrt(2f)).Within(Tolerance));
     }
 
+    // L-shaped room: a 10 x 10 square plus a 10 x 4 corridor turned 45 degrees off its east side.
+    private static OrientedBox[] LShapedRoom() => new[]
+    {
+        new OrientedBox(Vector3.zero, Quaternion.identity, new Vector3(10f, 4f, 10f)),
+        new OrientedBox(new Vector3(9f, 0f, 3f), Quaternion.Euler(0f, 45f, 0f), new Vector3(10f, 4f, 4f)),
+    };
+
+    [Test]
+    public void UnionContains_PointInSecondBoxOnly_IsTrue()
+    {
+        Vector3 inCorridor = new Vector3(9f, 0f, 3f);
+
+        Assert.That(RoomOverviewFramingRules.BoxContains(Vector3.zero, Quaternion.identity, new Vector3(10f, 4f, 10f), inCorridor), Is.False);
+        Assert.That(RoomOverviewFramingRules.UnionContains(LShapedRoom(), inCorridor), Is.True);
+    }
+
+    [Test]
+    public void UnionContains_PointInNoBox_IsFalse()
+    {
+        Assert.That(RoomOverviewFramingRules.UnionContains(LShapedRoom(), new Vector3(0f, 0f, 20f)), Is.False);
+    }
+
+    [Test]
+    public void UnionContains_NoBoxes_IsFalse()
+    {
+        Assert.That(RoomOverviewFramingRules.UnionContains(new OrientedBox[0], Vector3.zero), Is.False);
+    }
+
+    [Test]
+    public void UnionVolume_SumsBoxes()
+    {
+        Assert.That(RoomOverviewFramingRules.UnionVolume(LShapedRoom()), Is.EqualTo(400f + 160f).Within(Tolerance));
+    }
+
+    [Test]
+    public void UnionWorldBounds_EnclosesEveryBox()
+    {
+        OrientedBox[] boxes = LShapedRoom();
+        Bounds union = RoomOverviewFramingRules.UnionWorldBounds(boxes);
+
+        for (int b = 0; b < boxes.Length; b++)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = RoomOverviewFramingRules.Corner(boxes[b].Center, boxes[b].Rotation, boxes[b].Size, i);
+                Assert.That(union.Contains(corner) || union.SqrDistance(corner) < Tolerance, Is.True, $"box {b} corner {i} outside the union bounds");
+            }
+        }
+    }
+
+    [Test]
+    public void FitPerspectiveDistance_SingleBoxList_MatchesSingleBoxOverload()
+    {
+        Quaternion view = RoomOverviewFramingRules.Orientation(70f, 30f);
+        Vector3 size = new Vector3(12f, 4f, 8f);
+        Quaternion rotation = Quaternion.Euler(0f, 20f, 0f);
+
+        float single = RoomOverviewFramingRules.FitPerspectiveDistance(RoomCenter, view, RoomCenter, rotation, size, 40f, 16f / 9f, NoPadding);
+        float list = RoomOverviewFramingRules.FitPerspectiveDistance(RoomCenter, view, new[] { new OrientedBox(RoomCenter, rotation, size) }, 40f, 16f / 9f, NoPadding);
+
+        Assert.That(list, Is.EqualTo(single).Within(Tolerance));
+    }
+
+    [Test]
+    public void FitPerspectiveDistance_Union_EveryCornerOfEveryBoxInsideFrustum()
+    {
+        OrientedBox[] boxes = LShapedRoom();
+        Quaternion view = RoomOverviewFramingRules.Orientation(75f, 0f);
+        Vector3 focus = RoomOverviewFramingRules.UnionWorldBounds(boxes).center;
+        const float aspect = 16f / 9f;
+        const float fov = 40f;
+
+        float distance = RoomOverviewFramingRules.FitPerspectiveDistance(focus, view, boxes, fov, aspect, NoPadding);
+        Vector3 camera = RoomOverviewFramingRules.PositionFor(focus, view, distance);
+
+        float tanV = Mathf.Tan(0.5f * fov * Mathf.Deg2Rad);
+        float tanH = tanV * aspect;
+        for (int b = 0; b < boxes.Length; b++)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 p = Quaternion.Inverse(view) * (RoomOverviewFramingRules.Corner(boxes[b].Center, boxes[b].Rotation, boxes[b].Size, i) - camera);
+                Assert.That(p.z, Is.GreaterThan(0f), $"box {b} corner {i} behind the camera");
+                Assert.That(Mathf.Abs(p.x), Is.LessThanOrEqualTo(p.z * tanH + Tolerance), $"box {b} corner {i} outside horizontally");
+                Assert.That(Mathf.Abs(p.y), Is.LessThanOrEqualTo(p.z * tanV + Tolerance), $"box {b} corner {i} outside vertically");
+            }
+        }
+    }
+
+    [Test]
+    public void FitPerspectiveDistance_Union_IsAtLeastEachBoxAlone()
+    {
+        OrientedBox[] boxes = LShapedRoom();
+        Quaternion view = TopDownView();
+
+        float union = RoomOverviewFramingRules.FitPerspectiveDistance(RoomCenter, view, boxes, FieldOfView, SquareAspect, NoPadding);
+        for (int b = 0; b < boxes.Length; b++)
+        {
+            float alone = RoomOverviewFramingRules.FitPerspectiveDistance(RoomCenter, view, new[] { boxes[b] }, FieldOfView, SquareAspect, NoPadding);
+            Assert.That(union, Is.GreaterThanOrEqualTo(alone - Tolerance), $"box {b}");
+        }
+    }
+
+    [Test]
+    public void FitOrthographicSize_Union_CoversWiderBox()
+    {
+        OrientedBox[] boxes =
+        {
+            new OrientedBox(Vector3.zero, Quaternion.identity, new Vector3(4f, 1f, 4f)),
+            new OrientedBox(new Vector3(0f, 0f, 10f), Quaternion.identity, new Vector3(4f, 1f, 4f)),
+        };
+        Vector3 camera = new Vector3(0f, 20f, 0f);
+
+        // Top-down over the first box: the second one reaches z = 12, so half the view height is 12.
+        float size = RoomOverviewFramingRules.FitOrthographicSize(camera, TopDownView(), boxes, SquareAspect, NoPadding);
+
+        Assert.That(size, Is.EqualTo(12f).Within(Tolerance));
+    }
+
+    [Test]
+    public void FitOrthographicDistance_Union_KeepsTallestBoxInFront()
+    {
+        OrientedBox[] boxes =
+        {
+            new OrientedBox(Vector3.zero, Quaternion.identity, new Vector3(4f, 2f, 4f)),
+            new OrientedBox(new Vector3(6f, 0f, 0f), Quaternion.identity, new Vector3(4f, 10f, 4f)),
+        };
+
+        // Top-down from the origin: the tall box's top is at y = 5, plus 2 of clearance.
+        float distance = RoomOverviewFramingRules.FitOrthographicDistance(RoomCenter, TopDownView(), boxes, 2f);
+
+        Assert.That(distance, Is.EqualTo(7f).Within(Tolerance));
+    }
+
+    [Test]
+    public void OrientedBox_NonPositiveSize_IsInvalid()
+    {
+        Assert.That(new OrientedBox(Vector3.zero, Quaternion.identity, new Vector3(1f, 0f, 1f)).IsValid, Is.False);
+        Assert.That(new OrientedBox(Vector3.zero, Quaternion.identity, new Vector3(1f, 1f, 1f)).IsValid, Is.True);
+    }
+
     private static Quaternion TopDownView() => RoomOverviewFramingRules.Orientation(TopDownPitch, 0f);
 }

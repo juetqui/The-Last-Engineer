@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using DialogueSystem;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -47,6 +48,9 @@ public class RoomOverviewController : MonoBehaviour
     private readonly RoomOverviewStateMachine _machine = new RoomOverviewStateMachine();
     private readonly ShadowsOnlyRendererOverride _occlusion = new ShadowsOnlyRendererOverride();
     private readonly RoomOverviewOutsideMask _outsideMask = new RoomOverviewOutsideMask();
+    // Reused on each entry: the room's visible boxes handed to the outside mask.
+    private readonly List<Matrix4x4> _visibleBoxes = new List<Matrix4x4>(RoomOverviewFramingRules.MaxRoomBoxes);
+    private readonly List<Bounds> _visibleBounds = new List<Bounds>(RoomOverviewFramingRules.MaxRoomBoxes);
 
     private PlayerController _player;
     private InputHandler _playerInput;
@@ -222,7 +226,11 @@ public class RoomOverviewController : MonoBehaviour
         ApplyShot(room.ComputeShot(OutputAspect));
         _playerInput.AddGameplayBlocker(this);
         _occlusion.Apply(room.HiddenDuringOverview);
-        if (room.HideOutsideRoom) _outsideMask.Begin(room.VisibleWorldToUnitBox, room.VisibleWorldBounds, _outsideColor);
+        if (room.HideOutsideRoom)
+        {
+            room.GetVisibleArea(_visibleBoxes, _visibleBounds);
+            _outsideMask.Begin(_visibleBoxes, _visibleBounds, _outsideColor);
+        }
 
         // Override first: the Brain creates the blend on its next update after the priority change.
         RequestBlend(PendingBlend.Enter, room.EnterDuration, room.BlendCurve);

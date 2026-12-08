@@ -41,10 +41,12 @@ public class RoomOverviewConfig : MonoBehaviour
     [Tooltip("Disable to keep the overview off in this room (the toggle does nothing here).")]
     [SerializeField] private bool _overviewAvailable = true;
 
-    [Header("Room volume (local space)")]
-    [Tooltip("Center of the room box, relative to this transform. The box decides which room the player is in and what the camera frames.")]
+    // The room volume is the union of the RoomOverviewBox children (up to MaxRoomBoxes). These two
+    // fields are the single box rooms had before that, used only while the room has no box child.
+    [Header("Room volume (single box, used only without RoomOverviewBox children)")]
+    [Tooltip("Center of the room box, relative to this transform. Ignored once the room has RoomOverviewBox children: add those for shapes a single box can't cover (context menu: Convert Room Box To Child).")]
     [SerializeField] private Vector3 _roomCenter = Vector3.zero;
-    [Tooltip("Size of the room box in this transform's local units (it follows its rotation and scale).")]
+    [Tooltip("Size of the room box in this transform's local units (it follows its rotation and scale). Ignored once the room has RoomOverviewBox children.")]
     [SerializeField] private Vector3 _roomSize = new Vector3(20f, 6f, 20f);
 
     [Header("Framing")]
@@ -98,6 +100,10 @@ public class RoomOverviewConfig : MonoBehaviour
     [Tooltip("Aspect ratio the gizmos use to preview the framing (the game uses the real screen's).")]
     [SerializeField, Min(0.1f)] private float _previewAspect = DefaultPreviewAspect;
 
+    // Reused buffers: the boxes are collected on a toggle press or in the Editor, never per frame.
+    private readonly List<OrientedBox> _boxes = new List<OrientedBox>(RoomOverviewFramingRules.MaxRoomBoxes);
+    private readonly List<RoomOverviewBox> _boxComponents = new List<RoomOverviewBox>();
+
     public bool IsAvailable => _overviewAvailable && isActiveAndEnabled && HasValidVolume && _blendCurve != null;
     public float EnterDuration => _enterDuration;
     public float ExitDuration => _exitDuration;
@@ -105,36 +111,10 @@ public class RoomOverviewConfig : MonoBehaviour
     public IReadOnlyList<Renderer> HiddenDuringOverview => _hiddenDuringOverview;
     public bool HideOutsideRoom => _hideOutsideRoom;
 
-    /// <summary>World → unit box ([-0.5, 0.5] per axis) of the visible area, margin included.</summary>
-    public Matrix4x4 VisibleWorldToUnitBox => Matrix4x4.TRS(BoxCenter, BoxRotation, VisibleSize).inverse;
+    private bool HasValidVolume => CollectBoxes().Count > 0;
 
-    /// <summary>World axis-aligned bounds of the visible area, margin included.</summary>
-    public Bounds VisibleWorldBounds => RoomOverviewFramingRules.BoxWorldBounds(BoxCenter, BoxRotation, VisibleSize);
-
-    private Vector3 VisibleSize
-    {
-        get
-        {
-            Vector3 size = BoxSize;
-            float grow = 2f * _outsideMargin;
-            return new Vector3(Mathf.Abs(size.x) + grow, Mathf.Abs(size.y) + grow, Mathf.Abs(size.z) + grow);
-        }
-    }
-
-    private bool HasValidVolume => _roomSize.x > 0f && _roomSize.y > 0f && _roomSize.z > 0f;
-    private Vector3 BoxCenter => transform.TransformPoint(_roomCenter);
-    private Quaternion BoxRotation => transform.rotation;
-    private Vector3 BoxSize => Vector3.Scale(_roomSize, transform.lossyScale);
-    private float BoxVolume
-    {
-        get
-        {
-            Vector3 size = BoxSize;
-            return Mathf.Abs(size.x * size.y * size.z);
-        }
-    }
-
-    private Vector3 FocusPosition => (_focusPoint != null ? _focusPoint.position : BoxCenter) + _focusOffset;
+    private Vector3 FocusPosition => (_focusPoint != null ? _focusPoint.position : VolumeCenter) + _focusOffset;
+    private Vector3 VolumeCenter => RoomOverviewFramingRules.UnionWorldBounds(CollectBoxes()).center;
 
     // With domain reload off in Enter Play Mode Options the static list would survive between runs.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -146,8 +126,8 @@ public class RoomOverviewConfig : MonoBehaviour
 
     /// <summary>
     /// Room whose volume contains <paramref name="point"/>; with nested or overlapping rooms, the
-    /// smallest one. Null if none. Availability is not checked here: a room with the overview off
-    /// still wins, so it can't fall through to a bigger room around it.
+    /// smallest one (summed box volume). Null if none. Availability is not checked here: a room with
+    /// the overview off still wins, so it can't fall through to a bigger room around it.
     /// </summary>
     public static RoomOverviewConfig FindRoomAt(Vector3 point)
     {
@@ -157,9 +137,12 @@ public class RoomOverviewConfig : MonoBehaviour
         for (int i = 0; i < Registered.Count; i++)
         {
             RoomOverviewConfig room = Registered[i];
-            if (room == null || !room.HasValidVolume || !room.Contains(point)) continue;
+            if (room == null) continue;
 
-            float volume = room.BoxVolume;
+            List<OrientedBox> boxes = room.CollectBoxes();
+            if (boxes.Count == 0 || !RoomOverviewFramingRules.UnionContains(boxes, point)) continue;
+
+            float volume = RoomOverviewFramingRules.UnionVolume(boxes);
             if (volume >= bestVolume) continue;
 
             best = room;
@@ -170,16 +153,35 @@ public class RoomOverviewConfig : MonoBehaviour
 
     public bool Contains(Vector3 point)
     {
-        return RoomOverviewFramingRules.BoxContains(BoxCenter, BoxRotation, BoxSize, point);
+        return RoomOverviewFramingRules.UnionContains(CollectBoxes(), point);
+    }
+
+    /// <summary>
+    /// The visible area while overviewing, one entry per box with the outside margin added: the
+    /// world → unit box ([-0.5, 0.5] per axis) matrix and the world axis-aligned bounds. Both lists
+    /// are cleared first.
+    /// </summary>
+    public void GetVisibleArea(List<Matrix4x4> worldToUnitBoxes, List<Bounds> worldBounds)
+    {
+        worldToUnitBoxes.Clear();
+        worldBounds.Clear();
+
+        List<OrientedBox> boxes = CollectBoxes();
+        float grow = 2f * _outsideMargin;
+        for (int i = 0; i < boxes.Count; i++)
+        {
+            OrientedBox box = boxes[i];
+            Vector3 size = box.Size + new Vector3(grow, grow, grow);
+            worldToUnitBoxes.Add(Matrix4x4.TRS(box.Center, box.Rotation, size).inverse);
+            worldBounds.Add(RoomOverviewFramingRules.BoxWorldBounds(box.Center, box.Rotation, size));
+        }
     }
 
     /// <summary>Overview camera pose and lens for this room on a screen of <paramref name="aspect"/>.</summary>
     public RoomOverviewShot ComputeShot(float aspect)
     {
         bool orthographic = _projection == Projection.Orthographic;
-        Vector3 boxCenter = BoxCenter;
-        Quaternion boxRotation = BoxRotation;
-        Vector3 boxSize = BoxSize;
+        List<OrientedBox> boxes = CollectBoxes();
 
         Vector3 position;
         Quaternion rotation;
@@ -198,15 +200,15 @@ public class RoomOverviewConfig : MonoBehaviour
             if (!_autoFitDistance)
                 distance = RoomOverviewFramingRules.DistanceForHeight(_height, _pitch);
             else if (orthographic)
-                distance = RoomOverviewFramingRules.FitOrthographicDistance(focus, rotation, boxCenter, boxRotation, boxSize, OrthographicClearance);
+                distance = RoomOverviewFramingRules.FitOrthographicDistance(focus, rotation, boxes, OrthographicClearance);
             else
-                distance = RoomOverviewFramingRules.FitPerspectiveDistance(focus, rotation, boxCenter, boxRotation, boxSize, _fieldOfView, aspect, _padding);
+                distance = RoomOverviewFramingRules.FitPerspectiveDistance(focus, rotation, boxes, _fieldOfView, aspect, _padding);
 
             position = RoomOverviewFramingRules.PositionFor(focus, rotation, distance);
         }
 
         float orthographicSize = orthographic && _autoFitOrthographicSize
-            ? RoomOverviewFramingRules.FitOrthographicSize(position, rotation, boxCenter, boxRotation, boxSize, aspect, _padding)
+            ? RoomOverviewFramingRules.FitOrthographicSize(position, rotation, boxes, aspect, _padding)
             : _orthographicSize;
 
         return new RoomOverviewShot
@@ -219,10 +221,57 @@ public class RoomOverviewConfig : MonoBehaviour
         };
     }
 
+    /// <summary>
+    /// The room's valid boxes in world space: its RoomOverviewBox children (boxes of a nested room
+    /// belong to that room; past <see cref="RoomOverviewFramingRules.MaxRoomBoxes"/> they are
+    /// ignored), or the single legacy box while it has none. Recomputed on each call (cheap, and
+    /// never per frame), so moved or added boxes are always current.
+    /// </summary>
+    private List<OrientedBox> CollectBoxes()
+    {
+        _boxes.Clear();
+        int ownBoxes = CollectOwnBoxComponents();
+
+        if (ownBoxes == 0)
+        {
+            var legacy = new OrientedBox(transform.TransformPoint(_roomCenter), transform.rotation, AbsScaled(_roomSize));
+            if (legacy.IsValid) _boxes.Add(legacy);
+            return _boxes;
+        }
+
+        for (int i = 0; i < _boxComponents.Count && _boxes.Count < RoomOverviewFramingRules.MaxRoomBoxes; i++)
+        {
+            OrientedBox box = _boxComponents[i].WorldBox;
+            if (box.IsValid) _boxes.Add(box);
+        }
+        return _boxes;
+    }
+
+    // Active RoomOverviewBox components that belong to this room (not to a nested config). Returns their count.
+    private int CollectOwnBoxComponents()
+    {
+        GetComponentsInChildren(false, _boxComponents);
+        for (int i = _boxComponents.Count - 1; i >= 0; i--)
+        {
+            if (_boxComponents[i].GetComponentInParent<RoomOverviewConfig>() != this)
+                _boxComponents.RemoveAt(i);
+        }
+        return _boxComponents.Count;
+    }
+
+    private Vector3 AbsScaled(Vector3 localSize)
+    {
+        Vector3 size = Vector3.Scale(localSize, transform.lossyScale);
+        return new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+    }
+
     private void OnValidate()
     {
+        int ownBoxes = CollectOwnBoxComponents();
+        if (ownBoxes > RoomOverviewFramingRules.MaxRoomBoxes)
+            Debug.LogWarning($"[{nameof(RoomOverviewConfig)}] '{name}': {ownBoxes} room boxes; only the first {RoomOverviewFramingRules.MaxRoomBoxes} are used.", this);
         if (!HasValidVolume)
-            Debug.LogWarning($"[{nameof(RoomOverviewConfig)}] '{name}': the room size must be positive on every axis, or the overview stays off here.", this);
+            Debug.LogWarning($"[{nameof(RoomOverviewConfig)}] '{name}': the room has no box with a positive size on every axis, so the overview stays off here.", this);
         // The controller moves the overview camera to each room's shot: a config on that camera (or
         // under it) would drag its own room box along and stop containing the player.
         if (GetComponentInParent<Unity.Cinemachine.CinemachineVirtualCameraBase>() != null)
@@ -231,13 +280,35 @@ public class RoomOverviewConfig : MonoBehaviour
             _blendCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     }
 
+#if UNITY_EDITOR
+    // Moves the single legacy box to a RoomOverviewBox child, so more boxes can be added next to it.
+    [ContextMenu("Convert Room Box To Child")]
+    private void ConvertRoomBoxToChild()
+    {
+        if (CollectOwnBoxComponents() > 0)
+        {
+            Debug.LogWarning($"[{nameof(RoomOverviewConfig)}] '{name}': the room already uses RoomOverviewBox children; nothing to convert.", this);
+            return;
+        }
+
+        var child = new GameObject("RoomBox");
+        UnityEditor.Undo.RegisterCreatedObjectUndo(child, "Convert Room Box To Child");
+        child.transform.SetParent(transform, false);
+        child.AddComponent<RoomOverviewBox>().SetLocalBox(_roomCenter, _roomSize);
+    }
+#endif
+
     #region GIZMOS
-    // Always visible: the room box, so rooms can be laid out without selecting them.
+    // Always visible: the room boxes, so rooms can be laid out without selecting them.
     private void OnDrawGizmos()
     {
-        Gizmos.color = _overviewAvailable && HasValidVolume ? VolumeColor : UnavailableVolumeColor;
-        Gizmos.matrix = Matrix4x4.TRS(BoxCenter, BoxRotation, Vector3.one);
-        Gizmos.DrawWireCube(Vector3.zero, BoxSize);
+        List<OrientedBox> boxes = CollectBoxes();
+        Gizmos.color = _overviewAvailable && boxes.Count > 0 ? VolumeColor : UnavailableVolumeColor;
+        for (int i = 0; i < boxes.Count; i++)
+        {
+            Gizmos.matrix = Matrix4x4.TRS(boxes[i].Center, boxes[i].Rotation, Vector3.one);
+            Gizmos.DrawWireCube(Vector3.zero, boxes[i].Size);
+        }
         Gizmos.matrix = Matrix4x4.identity;
     }
 
@@ -246,10 +317,11 @@ public class RoomOverviewConfig : MonoBehaviour
     {
         if (!HasValidVolume) return;
 
+        Bounds volume = RoomOverviewFramingRules.UnionWorldBounds(CollectBoxes());
         RoomOverviewShot shot = ComputeShot(_previewAspect);
         Vector3 forward = shot.Rotation * Vector3.forward;
-        Vector3 focus = _cameraAnchor != null ? ProjectOnView(shot.Position, forward, BoxCenter) : FocusPosition;
-        float depth = Vector3.Distance(shot.Position, focus) + BoxSize.magnitude * 0.5f;
+        Vector3 focus = _cameraAnchor != null ? ProjectOnView(shot.Position, forward, volume.center) : FocusPosition;
+        float depth = Vector3.Distance(shot.Position, focus) + volume.size.magnitude * 0.5f;
 
         Gizmos.color = FocusColor;
         Gizmos.DrawWireSphere(focus, GizmoFocusRadius);
