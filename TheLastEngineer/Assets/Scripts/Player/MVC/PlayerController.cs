@@ -73,6 +73,10 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     private Vector3 _checkPointViewDirection;
     private readonly CameraBasisHold _cameraBasisHold = new CameraBasisHold();
     private Vector3 _teleportPos;
+    // Camera whose dead zone is collapsed while the player travels between teleport platforms;
+    // kept so the same camera is restored even if the live one changes mid-teleport.
+    private CameraDeadzoneOverride _teleportDeadzone;
+    private bool _warnedMissingDeadzoneOverride;
     private Coroutine _respawnRoutine;
     private Glitcheable _lastNearestGlitcheable;
     // Cached method group: ResolveSwapHudTarget runs every frame.
@@ -466,8 +470,45 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     }
     public void Teleport()
     {
-        if (_model.Teleport())
-            OnTeleported?.Invoke();
+        if (!_model.Teleport()) return;
+
+        // The camera is still catching up (composer damping): the dead zone comes back once it has
+        // centered the player, not right now.
+        if (_teleportDeadzone != null)
+            _teleportDeadzone.RestoreWhenSettled();
+        _teleportDeadzone = null;
+
+        OnTeleported?.Invoke();
+    }
+
+    // Called when a teleport is confirmed: the camera follows the player with no dead zone until
+    // the position transition ends.
+    public void BeginTeleportCamera()
+    {
+        EndTeleportCamera();
+
+        FollowController follow = ActiveFollow;
+        if (follow == null || !follow.TryGetComponent(out _teleportDeadzone))
+        {
+            _teleportDeadzone = null;
+            if (!_warnedMissingDeadzoneOverride)
+            {
+                _warnedMissingDeadzoneOverride = true;
+                Debug.LogWarning($"[{nameof(PlayerController)}] The live camera has no {nameof(CameraDeadzoneOverride)}; teleport keeps its dead zone.", this);
+            }
+            return;
+        }
+
+        _teleportDeadzone.Suspend();
+    }
+
+    // Restores at once (death, a new teleport). Safe to call with no teleport in progress.
+    public void EndTeleportCamera()
+    {
+        if (_teleportDeadzone != null)
+            _teleportDeadzone.Restore();
+
+        _teleportDeadzone = null;
     }
     public void PlayTeleportPS() => View.TeleportPS();
     #endregion
@@ -586,6 +627,7 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     public IEnumerator RespawnPlayer(CauseOfDeath cause)
     {
         _isDead = true;
+        EndTeleportCamera();
         OnDied?.Invoke();
         _interactableHandler.Clear();
         // Sin esto el set de solapados queda con entradas fantasma y cualquier interactuable que

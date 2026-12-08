@@ -64,6 +64,7 @@ public class PlayerGrabState : IPlayerState
         if (interactable is PlatformTeleport teleport)
         {
             _player.SetTeleport(teleport.TargetPos);
+            _player.BeginTeleportCamera();
             _player.RemoveInteractable(interactable);
             _stateMachine.TransitionToDissolving();
         }
