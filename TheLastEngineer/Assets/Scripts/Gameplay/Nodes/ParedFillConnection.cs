@@ -4,21 +4,57 @@ using UnityEngine;
 
 public class ParedFillConnection : MonoBehaviour
 {
+    private const float FillTarget = 1f;
+    private const float EmptyTarget = -0.1f;
+
+    private static readonly int SliderFillId = Shader.PropertyToID("_SliderFill");
+    private static readonly int ColorDefaultId = Shader.PropertyToID("_ColorDefault");
+    private static readonly int ColorAltId = Shader.PropertyToID("_ColorAlt");
+
     [SerializeField] private Connection _connection;
     [SerializeField] private float duration = 1.2f;
 
-    // private Connection _connection = default;
+    [Tooltip("Multiplicador de emision HDR que se aplica a _ColorAlt.")]
+    [SerializeField] private float _altEmissionIntensity = 3f;
+
     private CancellationTokenSource _cancelSource = default;
     private Renderer _renderer = default;
+    private Material _material = default;
 
     private void Awake()
     {
         _renderer = GetComponent<Renderer>();
+
+        if (_connection == null || _renderer == null)
+        {
+            Debug.LogError($"[ParedFillConnection] '{name}' is missing its Connection or Renderer reference; disabling.", this);
+            enabled = false;
+            return;
+        }
+
+        _material = _renderer.material;
+        ApplyPaletteColors();
+
         _connection.OnNodeConnected += CheckConnectedNode;
+    }
 
-        int isCorrupted = _connection.RequiredLevel == GlitchState.Glitched ? 1 : 0;
+    private void OnDestroy()
+    {
+        if (_connection != null) _connection.OnNodeConnected -= CheckConnectedNode;
 
-        _renderer.material.SetFloat("_IsCorrupted", isCorrupted);
+        _cancelSource?.Cancel();
+        _cancelSource?.Dispose();
+        _cancelSource = null;
+    }
+
+    private void ApplyPaletteColors()
+    {
+        Color baseColor = GlitchPalette.Default.ColorFor(_connection.RequiredLevel);
+        Color altColor = baseColor * _altEmissionIntensity;
+        altColor.a = 1f;
+
+        _material.SetColor(ColorDefaultId, baseColor);
+        _material.SetColor(ColorAltId, altColor);
     }
 
     private void CheckConnectedNode(GlitchState nodeType, bool isConnected)
@@ -29,17 +65,20 @@ public class ParedFillConnection : MonoBehaviour
 
     public void Fill()
     {
-        StartFill(1f);
+        StartFill(FillTarget);
     }
 
     public void Empty()
     {
-        StartFill(-0.1f);
+        StartFill(EmptyTarget);
     }
 
     private void StartFill(float target)
     {
+        if (_material == null) return;
+
         _cancelSource?.Cancel();
+        _cancelSource?.Dispose();
         _cancelSource = new CancellationTokenSource();
 
         _ = AnimateFill(target, _cancelSource.Token);
@@ -47,22 +86,24 @@ public class ParedFillConnection : MonoBehaviour
 
     private async Task AnimateFill(float target, CancellationToken token)
     {
-        float startValue = _renderer.material.GetFloat("_SliderFill");
+        float startValue = _material.GetFloat(SliderFillId);
         float time = 0f;
 
         while (time < duration)
         {
-            if (token.IsCancellationRequested) return;
+            // El material muere con el objeto: si se destruyo durante el fill, se corta aca.
+            if (token.IsCancellationRequested || _material == null) return;
 
             time += Time.deltaTime;
             float t = time / duration;
 
-            float value = Mathf.Lerp(startValue, target, t);
-            _renderer.material.SetFloat("_SliderFill", value);
+            _material.SetFloat(SliderFillId, Mathf.Lerp(startValue, target, t));
 
             await Task.Yield();
         }
 
-        _renderer.material.SetFloat("_SliderFill", target);
+        if (token.IsCancellationRequested || _material == null) return;
+
+        _material.SetFloat(SliderFillId, target);
     }
 }
