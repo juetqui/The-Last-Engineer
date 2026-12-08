@@ -11,8 +11,12 @@ public class GlitchReintegratingState : IState, IGlitchInterruptible
     private float _elapsed;
     private float _duration;
     private float _startAlpha;
+    private float _transitionCD;
 
     private bool _isChangingState;
+
+    // Without a TimerController there is no pause, as before _transitionCD existed.
+    private const float DefaultTransitionCD = 0f;
 
     public GlitchReintegratingState(Glitcheable g) { this.g = g; }
     public void SetNext(IState next, IState nextInterrupt)
@@ -28,6 +32,7 @@ public class GlitchReintegratingState : IState, IGlitchInterruptible
         _isChangingState = false;
         t = g._timer;
         _elapsed = 0f; _duration = t ? t.TransparencyDuration : 1f;
+        _transitionCD = t ? t.TransitionCD : DefaultTransitionCD;
         _startAlpha = ReadCurrentAlpha();
 
         g.HologramSwitch(false);
@@ -48,6 +53,10 @@ public class GlitchReintegratingState : IState, IGlitchInterruptible
         g.SetFeedbackAlpha(1f - alpha);
 
         if (raw < 1f || _isChangingState) return;
+
+        // Pause once fully visible: it stays corrupted (particles + shader) until the cooldown ends.
+        // Still interruptible: taking the charge goes to Idle through Interrupt().
+        if (_elapsed < _duration + _transitionCD) return;
 
         _isChangingState = true;
         // g.HologramSwitch(false);
