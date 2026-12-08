@@ -29,6 +29,7 @@ public class GamepadCursor : MonoBehaviour
     public string PrevControlScheme { get { return _prevControlScheme; } }
     public Mouse CurrentMouse { get { return _currentMouse; } }
     public bool IsInspecting { get { return _isInspecting; } }
+    public RectTransform CursorTransform { get { return _cursorTransform; } }
 
     private void Awake()
     {
@@ -92,11 +93,27 @@ public class GamepadCursor : MonoBehaviour
         // delta hace que cualquier binding <Pointer>/delta o <Mouse>/delta (p. ej. la cámara orbital) lo
         // tome como input de mirar y la cámara rote al mover al player.
         if (!_isInspecting) return;
-        if (_virtualMouse == null || Gamepad.current == null) return;
         if (_canvas == null || _canvasTransform == null || _cursorTransform == null) return;
+
+        if (!IsUsingGamepad())
+        {
+            FollowMouse();
+            return;
+        }
+
+        if (_virtualMouse == null || Gamepad.current == null) return;
 
         UpdatePosition();
         UpdateState();
+    }
+
+    // Con mouse el cursor del canvas reemplaza al del SO (que no se puede escalar ni rotar para el
+    // feedback de limpieza), así que copia su posición.
+    private void FollowMouse()
+    {
+        if (_currentMouse == null) return;
+
+        AnchorCursor(_currentMouse.position.ReadValue());
     }
 
     private void UpdatePosition()
@@ -207,16 +224,22 @@ public class GamepadCursor : MonoBehaviour
         _prevMouseState = false;
     }
 
-    // Cursor del sistema con mouse, cursor virtual con gamepad; fuera de la inspección, ninguno.
+    // En la inspección se ve el cursor del canvas con ambos esquemas; fuera de ella, ninguno.
+    // Si la escena no le asignó cursor, con mouse queda el del SO para no quedarse sin puntero.
     // No toca lockState para no pisar a los menús de pausa si cambia el esquema estando pausado.
     public void RefreshCursorVisibility()
     {
-        bool usingGamepad = IsUsingGamepad();
+        bool hasCanvasCursor = _cursorTransform != null;
 
-        if (_cursorTransform != null)
-            _cursorTransform.gameObject.SetActive(_isInspecting && usingGamepad);
+        if (hasCanvasCursor)
+        {
+            _cursorTransform.gameObject.SetActive(_isInspecting);
 
-        Cursor.visible = _isInspecting && !usingGamepad;
+            if (_isInspecting && !IsUsingGamepad())
+                FollowMouse();
+        }
+
+        Cursor.visible = _isInspecting && !IsUsingGamepad() && !hasCanvasCursor;
     }
 
     public bool IsUsingGamepad()
