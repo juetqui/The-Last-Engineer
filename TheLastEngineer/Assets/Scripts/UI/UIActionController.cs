@@ -126,6 +126,10 @@ public class UIActionController : MonoBehaviour
         {
             inputText.text = "Fix Reactor";
         }
+        else if (interactable is PlatformTeleport)
+        {
+            inputText.text = "Teleport";
+        }
         else
         {
             inputText.text = "Caso no contemplado";
