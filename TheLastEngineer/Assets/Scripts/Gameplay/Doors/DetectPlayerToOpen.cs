@@ -2,22 +2,36 @@ using UnityEngine;
 
 public class DetectPlayerToOpen : MonoBehaviour
 {
-    private Animator _animator = default;
+    public Animator _animatorDoor1 = default;
+    public Animator _animatorDoor2 = default;
 
     private void Awake()
     {
-        _animator = GetComponentInChildren<Animator>();
+        if (!_animatorDoor1)
+        {
+            _animatorDoor1 = GetComponentInChildren<Animator>();
+            _animatorDoor2 = GetComponentInChildren<Animator>();
+
+        }
     }
 
     private void OnTriggerEnter(Collider coll)
     {
         if (coll.TryGetComponent(out PlayerController player))
-            _animator.SetBool("IsPlayerNear", true);
+        {
+            _animatorDoor1.SetBool("IsPlayerNear", true);
+            _animatorDoor2.SetBool("IsPlayerNear", true);
+
+        }
     }
 
     private void OnTriggerExit(Collider coll)
     {
         if (coll.TryGetComponent(out PlayerController player))
-            _animator.SetBool("IsPlayerNear", false);
+        {
+            _animatorDoor1.SetBool("IsPlayerNear", false);
+            _animatorDoor2.SetBool("IsPlayerNear", false);
+
+        }
     }
 }
