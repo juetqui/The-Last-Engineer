@@ -16,7 +16,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 2147483647
   m_IsActive: 1
 --- !u!4 &6586718385354542503
 Transform:
@@ -69,7 +69,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlaySound
   audioClip: {fileID: 8300000, guid: 770b1beb2af5c2b45a61e555294a5571, type: 3}
+  exitClip: {fileID: 0}
   volume: 0.1
+  hasExitClip: 0
 --- !u!1001 &6756423680375235198
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -134,6 +136,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: VidrioRotoInf
       objectReference: {fileID: 0}
+    - target: {fileID: 2280088836306301030, guid: a53dbcd04a685e84a916866b644ee43f, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
+    - target: {fileID: 9211933804462358018, guid: a53dbcd04a685e84a916866b644ee43f, type: 3}
+      propertyPath: m_ReceiveGI
+      value: 2
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -152,6 +162,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 6586718385354542503}
     m_Modifications:
+    - target: {fileID: 2015473235944236932, guid: 16839d6253cd00f41a1d512ca5d1a794, type: 3}
+      propertyPath: m_ReceiveGI
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 4600289707070539693, guid: 16839d6253cd00f41a1d512ca5d1a794, type: 3}
       propertyPath: m_LocalScale.x
       value: 1
@@ -207,6 +221,10 @@ PrefabInstance:
     - target: {fileID: 7359891395522189452, guid: 16839d6253cd00f41a1d512ca5d1a794, type: 3}
       propertyPath: m_Name
       value: CapsulaRota01
+      objectReference: {fileID: 0}
+    - target: {fileID: 7359891395522189452, guid: 16839d6253cd00f41a1d512ca5d1a794, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
