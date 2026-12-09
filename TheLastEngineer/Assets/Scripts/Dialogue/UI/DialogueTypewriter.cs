@@ -63,6 +63,8 @@ namespace DialogueSystem
         private Coroutine _typingRoutine;
 
         public bool IsTyping { get; private set; }
+        public bool IsPlayingSound { get; private set; }
+        AudioClip textCLip;
 
 
         private void Awake()
@@ -105,8 +107,12 @@ namespace DialogueSystem
 
             float secondsPerChar = TypewriterRules.SecondsPerCharacter(lineCharactersPerSecond, _defaultCharactersPerSecond);
             AudioClip clip = typingSoundOverride != null ? typingSoundOverride : _defaultTypingSound;
-
+            if (typingSoundOverride!=null)
+            {
+                textCLip = typingSoundOverride;
+            }
             IsTyping = true;
+            PlayTextSound(clip);
             _typingRoutine = StartCoroutine(TypeRoutine(total, secondsPerChar, clip));
         }
 
@@ -116,6 +122,7 @@ namespace DialogueSystem
             if (!IsTyping) return;
 
             StopRoutine();
+            _audioSource.Stop();
             ShowAll();
             IsTyping = false;
         }
@@ -124,6 +131,7 @@ namespace DialogueSystem
         public void Stop()
         {
             StopRoutine();
+            _audioSource.Stop();
             IsTyping = false;
         }
 
@@ -146,7 +154,7 @@ namespace DialogueSystem
             while (true)
             {
                 bool playedSoundThisFrame = false;
-
+                print("a");
                 // Puede revelar varios caracteres en un frame si la velocidad supera el framerate.
                 while (visible < total && timer >= nextDelay)
                 {
@@ -161,12 +169,18 @@ namespace DialogueSystem
                     if (TypewriterRules.IsSilent(current)) continue;
 
                     soundCounter++;
-                    if (soundCounter >= _soundEveryNCharacters)
+                    if (!_audioSource.isPlaying && IsPlayingSound)
+                    {
+                        PlayTextSound(textCLip);
+                    }
+
+                        if (soundCounter >= _soundEveryNCharacters)
                     {
                         soundCounter = 0;
                         if (!playedSoundThisFrame)
                         {
-                            PlayTypingSound(clip);
+                            //comento esto para que no se ejecute el sonido cada frame
+                            //PlayTypingSound(clip);
                             playedSoundThisFrame = true;
                         }
                     }
@@ -178,11 +192,22 @@ namespace DialogueSystem
                 yield return null;
                 timer += _useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
             }
-
+            _audioSource.Stop();
             _typingRoutine = null;
             IsTyping = false;
         }
+        private void PlayTextSound(AudioClip clip)
+        {
+            if (clip == null || _audioSource == null) return;
+            _audioSource.pitch = _basePitch + UnityEngine.Random.Range(-_pitchVariation, _pitchVariation);
+            _audioSource.PlayOneShot(clip, _volume);
 
+            if (!IsPlayingSound)
+            {
+                IsPlayingSound = true;
+            }
+
+        }
         private void PlayTypingSound(AudioClip clip)
         {
             if (clip == null || _audioSource == null) return;
