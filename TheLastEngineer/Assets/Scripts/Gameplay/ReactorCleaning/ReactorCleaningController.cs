@@ -8,10 +8,11 @@ using UnityEngine.UI;
 /// <summary>
 /// Short event played after the reactor's inspectionable is cleaned: once the inspection closes and the
 /// camera finishes blending back from it, the player's input is locked and, behind panel fades (no
-/// camera blend is ever visible), the event camera takes over, the proximity feedback is told to stop
-/// (<see cref="FeedbackStopRequested"/>) while the pillar's liquid turns Clean, the zone reports its fade-out finished
-/// (<see cref="ReportFeedbackStopped"/>) and the game camera comes back.
-/// Each <see cref="ProximityFeedbackZone"/> that goes with this reactor references it in the Inspector.
+/// camera blend is ever visible), the event camera takes over, <see cref="FeedbackStopRequested"/> is raised
+/// (the proximity feedback fades out, the pillars' liquid turns Clean), every registered participant reports
+/// back (<see cref="ReportFeedbackStopped"/>) and the game camera comes back.
+/// Each <see cref="ProximityFeedbackZone"/> and <see cref="ReactorPillarController"/> that goes with this
+/// reactor references it in the Inspector and registers itself while enabled.
 /// </summary>
 public class ReactorCleaningController : MonoBehaviour
 {
@@ -20,10 +21,6 @@ public class ReactorCleaningController : MonoBehaviour
 
     [Header("Trigger")]
     [SerializeField] private Inspectionable _inspectionable;
-
-    [Header("Pillar")]
-    [Tooltip("Optional. Its liquid turns Clean while the proximity feedback stops; the sequence waits for both.")]
-    [SerializeField] private ReactorPillarController _pillar;
 
     [Header("Fade panel")]
     [SerializeField] private Image _panel;
@@ -45,36 +42,56 @@ public class ReactorCleaningController : MonoBehaviour
     [SerializeField, Min(0f)] private float _holdDuration = 1f;
     [Tooltip("Seconds after the proximity feedback finished fading out, before fading back to the game camera.")]
     [SerializeField, Min(0f)] private float _afterStopDuration = 1f;
-    [Tooltip("Safety limit: longest wait for the zone to report its fade-out finished.")]
+    [Tooltip("Safety limit: longest wait for every zone and pillar to report back.")]
     [SerializeField, Min(0f)] private float _feedbackStopTimeout = 3f;
-    [Tooltip("Seconds the pillar's liquid takes to turn Clean, while the proximity feedback stops.")]
+    [Tooltip("Seconds every pillar's liquid takes to turn Clean, while the proximity feedback stops.")]
     [SerializeField, Min(0f)] private float _pillarColorDuration = 1f;
     [SerializeField] private Ease _easeType = Ease.InOutSine;
 
     private ScannerController _scanner;
     private Coroutine _sequence;
     private Tween _fadeTween;
-    private Tween _pillarTween;
     private int _gameCameraPriority;
     private int _eventCameraPriority;
     private bool _prioritiesChanged;
     private bool _inputLocked;
     private bool _played;
-    private bool _feedbackStopped;
+    private readonly StopReportTracker _stopReports = new StopReportTracker();
 
     /// <summary>
-    /// Raised once, while the event camera is live: the proximity feedback must stop and then call
-    /// <see cref="ReportFeedbackStopped"/> when its fade-out finishes.
+    /// Raised once, while the event camera is live: the proximity feedback fades out and the pillars turn
+    /// Clean; each registered participant calls <see cref="ReportFeedbackStopped"/> when it is done.
     /// </summary>
     public event Action FeedbackStopRequested;
 
     /// <summary>The reactor's inspectionable; the proximity feedback silences its rumble while it is inspected.</summary>
     public Inspectionable Inspectionable => _inspectionable;
 
-    /// <summary>Called by the stopped feedback when its fade-out finished (or right away if it was already off).</summary>
-    public void ReportFeedbackStopped()
+    /// <summary>Seconds every pillar takes to turn Clean when <see cref="FeedbackStopRequested"/> is raised.</summary>
+    public float PillarColorDuration => _pillarColorDuration;
+
+    /// <summary>Ease of the pillars' color change.</summary>
+    public Ease PillarEase => _easeType;
+
+    /// <summary>
+    /// Called by a zone or pillar while it is enabled: after raising <see cref="FeedbackStopRequested"/>
+    /// the sequence waits for its report.
+    /// </summary>
+    public void RegisterStopParticipant(UnityEngine.Object participant)
     {
-        _feedbackStopped = true;
+        _stopReports.Register(participant);
+    }
+
+    /// <summary>Called on disable; a pending report from this participant no longer holds the sequence.</summary>
+    public void UnregisterStopParticipant(UnityEngine.Object participant)
+    {
+        _stopReports.Unregister(participant);
+    }
+
+    /// <summary>Called by a participant when its stop finished (or right away if it had nothing to do).</summary>
+    public void ReportFeedbackStopped(UnityEngine.Object participant)
+    {
+        _stopReports.Report(participant);
     }
 
     private void Awake()
@@ -171,29 +188,22 @@ public class ReactorCleaningController : MonoBehaviour
         _sequence = null;
     }
 
-    // Waits for both the pillar's color change and the zone's fade-out; the timeout covers only the zone.
+    // Waits for every registered zone and pillar; the timeout keeps a silent one from holding the player.
     private IEnumerator RequestFeedbackStop()
     {
-        if (_pillar != null) _pillarTween = _pillar.TransitionToClean(_pillarColorDuration, _easeType);
+        // Begin before raising: a participant with nothing to do reports back inside the same call.
+        _stopReports.Begin();
+        FeedbackStopRequested?.Invoke();
 
-        if (FeedbackStopRequested != null)
+        float elapsed = 0f;
+        while (!_stopReports.IsComplete && elapsed < _feedbackStopTimeout)
         {
-            // Reset before raising: an inactive zone reports back inside the same call.
-            _feedbackStopped = false;
-            FeedbackStopRequested.Invoke();
-
-            float elapsed = 0f;
-            while (!_feedbackStopped && elapsed < _feedbackStopTimeout)
-            {
-                elapsed += Time.deltaTime;
-                yield return null;
-            }
-
-            if (!_feedbackStopped)
-                Debug.LogWarning($"[{nameof(ReactorCleaningController)}] '{name}': the proximity feedback did not report its fade-out within {_feedbackStopTimeout} s; continuing.", this);
+            elapsed += Time.deltaTime;
+            yield return null;
         }
 
-        while (_pillarTween.isAlive) yield return null;
+        if (!_stopReports.IsComplete)
+            Debug.LogWarning($"[{nameof(ReactorCleaningController)}] '{name}': {_stopReports.PendingCount} zone(s)/pillar(s) did not report back within {_feedbackStopTimeout} s; continuing.", this);
     }
 
     private IEnumerator Fade(float alpha, float duration)

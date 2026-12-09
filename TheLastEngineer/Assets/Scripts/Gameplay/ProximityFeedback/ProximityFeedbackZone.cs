@@ -113,7 +113,11 @@ public class ProximityFeedbackZone : MonoBehaviour
         _entryTrigger.PlayerEntered += HandleEntered;
         _exitTrigger.PlayerEntered += HandleExited;
         if (_pauseController != null) _pauseController.PauseChanged += HandlePauseChanged;
-        if (_reactorCleaning != null) _reactorCleaning.FeedbackStopRequested += HandleReactorStopRequested;
+        if (_reactorCleaning != null)
+        {
+            _reactorCleaning.RegisterStopParticipant(this);
+            _reactorCleaning.FeedbackStopRequested += HandleReactorStopRequested;
+        }
         if (_player != null) SubscribeToPlayer(_player);
 
         _reactorInspectionable = _reactorCleaning != null ? _reactorCleaning.Inspectionable : null;
@@ -129,7 +133,12 @@ public class ProximityFeedbackZone : MonoBehaviour
         if (_entryTrigger != null) _entryTrigger.PlayerEntered -= HandleEntered;
         if (_exitTrigger != null) _exitTrigger.PlayerEntered -= HandleExited;
         if (_pauseController != null) _pauseController.PauseChanged -= HandlePauseChanged;
-        if (_reactorCleaning != null) _reactorCleaning.FeedbackStopRequested -= HandleReactorStopRequested;
+        if (_reactorCleaning != null)
+        {
+            _reactorCleaning.FeedbackStopRequested -= HandleReactorStopRequested;
+            // Also releases a pending report: a zone disabled mid-fade never holds the sequence.
+            _reactorCleaning.UnregisterStopParticipant(this);
+        }
         if (_player != null) UnsubscribeFromPlayer(_player);
         if (_reactorInspectionable != null)
         {
@@ -178,7 +187,7 @@ public class ProximityFeedbackZone : MonoBehaviour
     }
 
     // Stops the feedback and tells the reactor when the fade-out reaches 0 (right away if already off).
-    // If the fade is cut short (zone disabled), the reactor's timeout takes over.
+    // If the fade is cut short (zone disabled), unregistering releases the reactor's wait.
     private void HandleReactorStopRequested()
     {
         _completed = true;
@@ -193,7 +202,7 @@ public class ProximityFeedbackZone : MonoBehaviour
 
     private void ReportStopToReactor()
     {
-        if (_reactorCleaning != null) _reactorCleaning.ReportFeedbackStopped();
+        if (_reactorCleaning != null) _reactorCleaning.ReportFeedbackStopped(this);
     }
 
     private void HandleInspectionStarted()
