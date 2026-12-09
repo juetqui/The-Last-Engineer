@@ -1,21 +1,23 @@
 # TheLastEngineer/Assets/Inspection System/UI/GamepadCursor.cs
 
-- GamepadCursor · class · L6-L255 — public class GamepadCursor : MonoBehaviour
+- GamepadCursor · class · L6-L278 — public class GamepadCursor : MonoBehaviour
 - PrevControlScheme · variable · L29-L29 — public string PrevControlScheme { get { return _prevControlScheme; } }
 - CurrentMouse · variable · L30-L30 — public Mouse CurrentMouse { get { return _currentMouse; } }
 - IsInspecting · variable · L31-L31 — public bool IsInspecting { get { return _isInspecting; } }
-- Awake · method · L33-L46 — private void Awake()
-- Start · method · L48-L51 — private void Start()
-- OnEnable · method · L53-L69 — private void OnEnable()
-- OnDestroy · method · L71-L87 — private void OnDestroy()
-- UpdateMotion · method · L89-L100 — private void UpdateMotion()
-- UpdatePosition · method · L102-L118 — private void UpdatePosition()
-- UpdateState · method · L120-L132 — private void UpdateState()
-- AnchorCursor · method · L134-L149 — private void AnchorCursor(Vector2 targetPos)
-- OnControlsChanged · method · L160-L183 — private void OnControlsChanged(PlayerInput input)
-- SetInspectionMode · method · L187-L195 — public void SetInspectionMode(bool active)
-- ReleaseVirtualMouse · method · L199-L208 — private void ReleaseVirtualMouse()
-- RefreshCursorVisibility · method · L212-L220 — public void RefreshCursorVisibility()
-- IsUsingGamepad · method · L222-L225 — public bool IsUsingGamepad()
-- GetCursorPosition · method · L227-L238 — public Vector2 GetCursorPosition()
-- CenterCursor · method · L240-L254 — public void CenterCursor()
+- CursorTransform · variable · L32-L32 — public RectTransform CursorTransform { get { return _cursorTransform; } }
+- Awake · method · L34-L47 — private void Awake()
+- Start · method · L49-L52 — private void Start()
+- OnEnable · method · L54-L70 — private void OnEnable()
+- OnDestroy · method · L72-L88 — private void OnDestroy()
+- UpdateMotion · method · L90-L108 — private void UpdateMotion()
+- FollowMouse · method · L112-L117 — private void FollowMouse()
+- UpdatePosition · method · L119-L135 — private void UpdatePosition()
+- UpdateState · method · L137-L149 — private void UpdateState()
+- AnchorCursor · method · L151-L166 — private void AnchorCursor(Vector2 targetPos)
+- OnControlsChanged · method · L177-L200 — private void OnControlsChanged(PlayerInput input)
+- SetInspectionMode · method · L204-L212 — public void SetInspectionMode(bool active)
+- ReleaseVirtualMouse · method · L216-L225 — private void ReleaseVirtualMouse()
+- RefreshCursorVisibility · method · L230-L243 — public void RefreshCursorVisibility()
+- IsUsingGamepad · method · L245-L248 — public bool IsUsingGamepad()
+- GetCursorPosition · method · L250-L261 — public Vector2 GetCursorPosition()
+- CenterCursor · method · L263-L277 — public void CenterCursor()

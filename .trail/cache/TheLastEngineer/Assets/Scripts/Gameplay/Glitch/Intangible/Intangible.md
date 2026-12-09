@@ -1,27 +1,28 @@
 # TheLastEngineer/Assets/Scripts/Gameplay/Glitch/Intangible/Intangible.cs
 
-- Intangible · class · L12-L244 — public class Intangible : MonoBehaviour, IGlitchSwapTarget
+- Intangible · class · L12-L245 — public class Intangible : MonoBehaviour, IGlitchSwapTarget
 - Priority · variable · L15-L15 — public InteractablePriority Priority => InteractablePriority.Highest;
 - Transform · variable · L16-L16 — public Transform Transform => transform;
 - RequiresHoldInteraction · variable · L17-L17 — public bool RequiresHoldInteraction => false;
-- Kind · variable · L18-L18 — public GlitchContainerKind Kind => GlitchContainerKind.Intangible;
-- Glitch · variable · L58-L58 — public GlitchComponent Glitch => _glitch;
-- IsPhased · variable · L59-L59 — public bool IsPhased => _glitch != null && _glitch.CurrentState == GlitchState.Intangible;
-- IsVisuallyPhased · variable · L65-L65 — public bool IsVisuallyPhased => _visualStarted ? _visuallyPhased : IsPhased;
-- Awake · method · L72-L86 — private void Awake()
-- Start · method · L88-L97 — private void Start()
-- Reset · method · L100-L100 — private void Reset() => GlitchContainerExclusivity.RejectIfPresent<Glitcheable>(this);
-- OnDestroy · method · L103-L110 — private void OnDestroy()
-- Update · method · L112-L112 — private void Update() => _fsm.Tick(Time.deltaTime);
-- OnGlitchStateChanged · method · L114-L118 — private void OnGlitchStateChanged(GlitchState state)
-- EnterClean · method · L121-L121 — public void EnterClean() => _fsm.Change(_cleanState);
-- ApplyLayer · method · L123-L142 — public void ApplyLayer(bool phased)
-- FadeVisual · method · L149-L173 — public void FadeVisual(bool phased)
-- IsPlayerInside · method · L176-L198 — public bool IsPlayerInside()
-- CanInteract · method · L203-L203 — public bool CanInteract(PlayerNodeHandler player) => false;
-- Interact · method · L205-L209 — public void Interact(PlayerNodeHandler player, out bool succeededInteraction)
-- NotifyRejected · method · L211-L211 — public void NotifyRejected() => OnInteractionRejected?.Invoke();
-- ResolveMaterial · method · L214-L225 — private void ResolveMaterial()
-- SetAlpha · method · L227-L230 — private void SetAlpha(float alpha)
-- SetParticles · method · L233-L236 — private void SetParticles(bool on)
-- SetLayerRecursively · method · L238-L243 — private static void SetLayerRecursively(GameObject go, int layer)
+- Range · variable · L18-L18 — public InteractionRange Range => InteractionRange.Far;
+- Kind · variable · L19-L19 — public GlitchContainerKind Kind => GlitchContainerKind.Intangible;
+- Glitch · variable · L59-L59 — public GlitchComponent Glitch => _glitch;
+- IsPhased · variable · L60-L60 — public bool IsPhased => _glitch != null && _glitch.CurrentState == GlitchState.Intangible;
+- IsVisuallyPhased · variable · L66-L66 — public bool IsVisuallyPhased => _visualStarted ? _visuallyPhased : IsPhased;
+- Awake · method · L73-L87 — private void Awake()
+- Start · method · L89-L98 — private void Start()
+- Reset · method · L101-L101 — private void Reset() => GlitchContainerExclusivity.RejectIfPresent<Glitcheable>(this);
+- OnDestroy · method · L104-L111 — private void OnDestroy()
+- Update · method · L113-L113 — private void Update() => _fsm.Tick(Time.deltaTime);
+- OnGlitchStateChanged · method · L115-L119 — private void OnGlitchStateChanged(GlitchState state)
+- EnterClean · method · L122-L122 — public void EnterClean() => _fsm.Change(_cleanState);
+- ApplyLayer · method · L124-L143 — public void ApplyLayer(bool phased)
+- FadeVisual · method · L150-L174 — public void FadeVisual(bool phased)
+- IsPlayerInside · method · L177-L199 — public bool IsPlayerInside()
+- CanInteract · method · L204-L204 — public bool CanInteract(PlayerNodeHandler player) => false;
+- Interact · method · L206-L210 — public void Interact(PlayerNodeHandler player, out bool succeededInteraction)
+- NotifyRejected · method · L212-L212 — public void NotifyRejected() => OnInteractionRejected?.Invoke();
+- ResolveMaterial · method · L215-L226 — private void ResolveMaterial()
+- SetAlpha · method · L228-L231 — private void SetAlpha(float alpha)
+- SetParticles · method · L234-L237 — private void SetParticles(bool on)
+- SetLayerRecursively · method · L239-L244 — private static void SetLayerRecursively(GameObject go, int layer)

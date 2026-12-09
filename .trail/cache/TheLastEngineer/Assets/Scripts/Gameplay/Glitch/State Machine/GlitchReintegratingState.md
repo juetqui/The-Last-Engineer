@@ -1,10 +1,10 @@
 # TheLastEngineer/Assets/Scripts/Gameplay/Glitch/State Machine/GlitchReintegratingState.cs
 
-- GlitchReintegratingState · class · L3-L65 — public class GlitchReintegratingState : IState, IGlitchInterruptible
-- GlitchReintegratingState · method · L17-L17 — public GlitchReintegratingState(Glitcheable g) { this.g = g; }
-- SetNext · method · L18-L22 — public void SetNext(IState next, IState nextInterrupt)
-- ReadCurrentAlpha · method · L24-L24 — private float ReadCurrentAlpha() => g.GetAlpha();
-- Enter · method · L26-L38 — public void Enter()
-- Tick · method · L40-L57 — public void Tick(float dt)
-- Exit · method · L59-L59 — public void Exit() { }
-- Interrupt · method · L61-L64 — public void Interrupt()
+- GlitchReintegratingState · class · L3-L74 — public class GlitchReintegratingState : IState, IGlitchInterruptible
+- GlitchReintegratingState · method · L21-L21 — public GlitchReintegratingState(Glitcheable g) { this.g = g; }
+- SetNext · method · L22-L26 — public void SetNext(IState next, IState nextInterrupt)
+- ReadCurrentAlpha · method · L28-L28 — private float ReadCurrentAlpha() => g.GetAlpha();
+- Enter · method · L30-L43 — public void Enter()
+- Tick · method · L45-L66 — public void Tick(float dt)
+- Exit · method · L68-L68 — public void Exit() { }
+- Interrupt · method · L70-L73 — public void Interrupt()
