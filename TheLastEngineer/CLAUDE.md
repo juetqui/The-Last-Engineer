@@ -38,6 +38,8 @@ Filled by `/init-unity` from `ProjectSettings/` and `Packages/manifest.json`; un
 - `doc/` holds the authoritative design docs (GDD, specs); `doc/context/` (generated) only summarizes them.
 - Follow `.claude/rules/` (hard law — breaking one is a blocking finding) and
   `.claude/practices/` (preferences). Path-scoped rules load with the files they cover.
+- Any change to the project goes: ask what code/docs don't answer → action plan → user approval →
+  change (`.claude/rules/rules.md` › Plan before changing). Only pure "describe/explain" requests skip it.
 - Read before writing; reuse existing components, systems and patterns.
 - Keep changes small and focused; don't break existing behavior, scenes or prefab references.
 - C# follows SOLID (`.claude/rules/solid.md`) with a design proportional to the task's scope:

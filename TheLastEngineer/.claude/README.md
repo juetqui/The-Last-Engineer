@@ -1,4 +1,4 @@
-# DiPhot Unity Playbook — Claude Code config
+# Unity Playbook — Claude Code config
 
 A reusable Claude Code configuration for our Unity projects. Drop it into any Unity repo so every
 teammate gets the same context, rules, skills and commands — inherited through git, not set up by

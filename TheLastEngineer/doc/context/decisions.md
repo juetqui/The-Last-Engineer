@@ -79,7 +79,7 @@ expected_content:
 - **Decision:** Claude works on the project through files, trail and Unity batchmode
   (`/run-tests`, `/build`). No Unity MCP server, so there is no `.mcp.json` and none is enabled in
   `.claude/settings.json`.
-- **Context:** the DiPhot Unity template wants low context cost and nothing that sends project code
+- **Context:** this Unity template wants low context cost and nothing that sends project code
   to third parties. Batchmode already covers tests and builds without the Editor open.
 - **Alternatives:** the official Unity MCP or a community server (e.g. unity-mcp) to read the
   console, run tests with the Editor open and query scene/prefab hierarchies without parsing YAML.

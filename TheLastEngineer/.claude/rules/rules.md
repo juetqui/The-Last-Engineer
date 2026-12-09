@@ -7,6 +7,18 @@ description: "Non-negotiable rules for this codebase: git, security, code, testi
 Hard constraints. If a change would break one of these, stop and flag it. Language- and
 folder-specific rules live beside this file and load with the files they cover.
 
+## Plan before changing
+Mandatory for every prompt that would change the project (code, assets, scenes, prefabs,
+config, docs) — no exception, whatever the size of the change or the skill/command in use. The
+only exemption is a request that just asks to describe or explain how something works.
+1. **Ask first.** Before writing the plan, ask every question the project's code and
+   documentation (`doc/`, `doc/context/`, `.trail/learnings/`) do not answer. Never fill a gap
+   with an assumption; if nothing is open, say so explicitly.
+2. **Always plan.** Present an action plan: the steps, the files touched, and the `Design:` line
+   (`solid.md`).
+3. **Wait for approval.** Change nothing until the user approves the plan. If the scope changes
+   mid-task, ask and re-plan before continuing.
+
 ## Git
 - Work on a branch; never commit directly to the main branch.
 - Never commit unless the user asks. Finishing a task is not permission to commit it.
