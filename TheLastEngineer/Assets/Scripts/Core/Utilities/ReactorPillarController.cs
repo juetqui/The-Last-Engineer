@@ -2,9 +2,10 @@ using PrimeTween;
 using UnityEngine;
 
 /// <summary>
-/// Liquid, emissive parts and lights of one reactor pillar. The emissives and lights start Glitched; its
-/// <see cref="ReactorCleaningController"/> calls <see cref="TransitionToClean"/> while it stops the
-/// proximity feedback, and waits for the returned tween.
+/// Liquid, emissive parts and lights of one reactor pillar. The emissives and lights start Glitched.
+/// While enabled it registers with its <see cref="ReactorCleaningController"/> (a reactor can have many
+/// pillars); on <see cref="ReactorCleaningController.FeedbackStopRequested"/> it turns Clean, with the
+/// reactor's duration and ease, and reports back when the change finishes.
 /// </summary>
 public class ReactorPillarController : MonoBehaviour
 {
@@ -15,6 +16,8 @@ public class ReactorPillarController : MonoBehaviour
     private static readonly int FluidColorId = Shader.PropertyToID("_Fluid_Color");
     private static readonly int EmissiveColorId = Shader.PropertyToID("_EmissiveColor");
 
+    [Tooltip("The reactor whose cleaning sequence turns this pillar Clean.")]
+    [SerializeField] private ReactorCleaningController _reactorCleaning;
     [SerializeField] private Renderer[] _liquids;
     [Tooltip("Their _EmissiveColor is set to Glitched on Awake and turns Clean with the liquid.")]
     [SerializeField] private Renderer[] _emissives;
@@ -62,16 +65,44 @@ public class ReactorPillarController : MonoBehaviour
         WarnIfInvalid(_emissives, EmissiveColorId, "_EmissiveColor");
 
         SetColor(_emissives, EmissiveColorId, palette.EmissionFor(GlitchState.Glitched));
+
+        if (_reactorCleaning == null)
+            Debug.LogWarning($"[{nameof(ReactorPillarController)}] '{name}': assign its reactor; it will stay Glitched.", this);
     }
 
+    private void OnEnable()
+    {
+        if (_reactorCleaning == null) return;
+        _reactorCleaning.RegisterStopParticipant(this);
+        _reactorCleaning.FeedbackStopRequested += HandleStopRequested;
+    }
+
+    // Unregistering also releases a pending report, so a pillar disabled mid-change never holds the sequence.
     private void OnDisable()
     {
         _transitionTween.Stop();
+        if (_reactorCleaning == null) return;
+        _reactorCleaning.FeedbackStopRequested -= HandleStopRequested;
+        _reactorCleaning.UnregisterStopParticipant(this);
     }
 
-    /// <summary>Moves every liquid and emissive from its current color to the palette's Clean color.</summary>
-    /// <returns>The running tween; default (not alive) when the change was applied at once.</returns>
-    public Tween TransitionToClean(float duration, Ease ease)
+    private void HandleStopRequested()
+    {
+        Tween transition = TransitionToClean(_reactorCleaning.PillarColorDuration, _reactorCleaning.PillarEase);
+        if (transition.isAlive)
+            transition.OnComplete(this, pillar => pillar.ReportStopToReactor());
+        else
+            ReportStopToReactor();
+    }
+
+    private void ReportStopToReactor()
+    {
+        if (_reactorCleaning != null) _reactorCleaning.ReportFeedbackStopped(this);
+    }
+
+    // Moves every liquid and emissive from its current color to the palette's Clean color.
+    // Returns the running tween; default (not alive) when the change was applied at once.
+    private Tween TransitionToClean(float duration, Ease ease)
     {
         _transitionTween.Stop();
 
