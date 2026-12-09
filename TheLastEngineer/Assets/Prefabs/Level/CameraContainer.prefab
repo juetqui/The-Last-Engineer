@@ -278,7 +278,6 @@ GameObject:
   - component: {fileID: 4365425842052459406}
   - component: {fileID: 3136445357921628298}
   - component: {fileID: 1833994356153890528}
-  - component: {fileID: 7746138605166980514}
   m_Layer: 0
   m_Name: Camera
   m_TagString: Untagged
@@ -656,26 +655,6 @@ MonoBehaviour:
   _maxLDIntensity: 0.1
   _minPitch: 0.8
   _maxPitch: 1
---- !u!114 &7746138605166980514
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2947574232500616496}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b6ebb25c6a1621f47bd46b3f7a04dbae, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _target: {fileID: 726772743015847167}
-  _cutoutMat: {fileID: 2100000, guid: 841dc94f167f02145a126490562323cc, type: 2}
-  _layerMask:
-    serializedVersion: 2
-    m_Bits: 64
-  _targetCutoutSize: 1
-  _timeModifier: 3
-  _colorLerpTime: 0.5
 --- !u!1 &7066685792927453148
 GameObject:
   m_ObjectHideFlags: 0
@@ -1022,6 +1001,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3803bf4dfeca4c5189d31ebaefd8b253, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraDeadzoneOverride
+  _settledAngularSpeed: 1
+  _settledLinearSpeed: 0.05
+  _maxSettleTime: 1.5
 --- !u!1 &8545623352203006106
 GameObject:
   m_ObjectHideFlags: 0
