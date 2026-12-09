@@ -1,6 +1,6 @@
 # TheLastEngineer/Assets/Scripts/Scriptable Objects/PlayerData.cs
 
-- PlayerData · class · L3-L93 — [CreateAssetMenu]
+- PlayerData · class · L3-L97 — [CreateAssetMenu]
 - MoveSpeedByTilt · variable · L32-L32 — public AnimationCurve MoveSpeedByTilt => _moveSpeedByTilt;
 - MinMoveSpeedFraction · variable · L33-L33 — public float MinMoveSpeedFraction => _minMoveSpeedFraction;
 - MoveAnimBlendDampTime · variable · L34-L34 — public float MoveAnimBlendDampTime => _moveAnimBlendDampTime;

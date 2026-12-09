@@ -17,7 +17,12 @@ public class DoorsView : MonoBehaviour
     [ColorUsageAttribute(true, true)]
     private Color _doorClosed = Color.red;
 
+    // Not serialized: a lock lasts only for the current run of the level (a reload resets it).
+    private bool _isLockedClosed = false;
+
     public Action<bool> OnOpen;
+
+    public bool IsLockedClosed => _isLockedClosed;
 
     private void Start()
     {
@@ -49,11 +54,37 @@ public class DoorsView : MonoBehaviour
         if (_isBroken) _animator.SetBool("IsBroken", true);
     }
     
+    // Every opener (DoorController, DoorInspectionController...) goes through here, so a locked door
+    // ignores them all and later source updates can't reopen it.
     public void OpenDoor(bool isRunning)
     {
-        if (_isBroken)
+        if (_isBroken || _isLockedClosed)
             return;
 
+        ApplyState(isRunning);
+    }
+
+    // Closes the door for good with the regular close animation (Open -> Close has no exit time,
+    // and the Close clip enables the door's blocking collider on its first frame).
+    // Not the "IsBroken" animator state: that one is a door authored as broken from the start.
+    public void LockClosed()
+    {
+        if (_isBroken || _isLockedClosed)
+            return;
+
+        _isLockedClosed = true;
+
+        if (_animator == null || !_animator.isActiveAndEnabled)
+        {
+            Debug.LogWarning($"{nameof(DoorsView)} on '{name}': locked while its Animator is not active; the close animation can't play.", this);
+            return;
+        }
+
+        ApplyState(false);
+    }
+
+    private void ApplyState(bool isRunning)
+    {
         _animator.SetBool("DoorActivated", isRunning);
         OnOpen?.Invoke(isRunning);
 
@@ -68,7 +99,7 @@ public class DoorsView : MonoBehaviour
         }
         else
         {
-            _particulas.Stop();
+            if (_particulas != null) _particulas.Stop();
             if (_doorLight != null)
                 for (int i = 0; i < _doorLight.Count; i++)
                     _doorLight[i].material.SetColor("_EmissiveColor", _doorClosed);

@@ -1,116 +1,118 @@
 # TheLastEngineer/Assets/Scripts/Core/Insfrastructure/Services/Inputs/PlayerInputs.cs
 
-- @PlayerInputs · class · L75-L2332 — public partial class @PlayerInputs: IInputActionCollection2, IDisposable
+- @PlayerInputs · class · L75-L2393 — public partial class @PlayerInputs: IInputActionCollection2, IDisposable
 - asset · variable · L80-L80 — public InputActionAsset asset { get; }
-- @PlayerInputs · method · L85-L1388 — public @PlayerInputs()
-- Dispose · method · L1400-L1403 — public void Dispose()
-- bindingMask · variable · L1406-L1410 — public InputBinding? bindingMask
-- devices · variable · L1413-L1417 — public ReadOnlyArray<InputDevice>? devices
-- controlSchemes · variable · L1420-L1420 — public ReadOnlyArray<InputControlScheme> controlSchemes => asset.controlSchemes;
-- Contains · method · L1423-L1426 — public bool Contains(InputAction action)
-- GetEnumerator · method · L1429-L1432 — public IEnumerator<InputAction> GetEnumerator()
-- GetEnumerator · method · L1435-L1438 — IEnumerator IEnumerable.GetEnumerator()
-- Enable · method · L1441-L1444 — public void Enable()
-- Disable · method · L1447-L1450 — public void Disable()
-- bindings · variable · L1453-L1453 — public IEnumerable<InputBinding> bindings => asset.bindings;
-- FindAction · method · L1456-L1459 — public InputAction FindAction(string actionNameOrId, bool throwIfNotFound = false)
-- FindBinding · method · L1462-L1465 — public int FindBinding(InputBinding bindingMask, out InputAction action)
-- PlayerActions · struct · L1485-L1678 — public struct PlayerActions
-- PlayerActions · method · L1492-L1492 — public PlayerActions(@PlayerInputs wrapper) { m_Wrapper = wrapper; }
-- @Move · variable · L1496-L1496 — public InputAction @Move => m_Wrapper.m_Player_Move;
-- @Rotate · variable · L1500-L1500 — public InputAction @Rotate => m_Wrapper.m_Player_Rotate;
-- @Dash · variable · L1504-L1504 — public InputAction @Dash => m_Wrapper.m_Player_Dash;
-- @Interact · variable · L1508-L1508 — public InputAction @Interact => m_Wrapper.m_Player_Interact;
-- @Take · variable · L1512-L1512 — public InputAction @Take => m_Wrapper.m_Player_Take;
-- @Set · variable · L1516-L1516 — public InputAction @Set => m_Wrapper.m_Player_Set;
-- @Pause · variable · L1520-L1520 — public InputAction @Pause => m_Wrapper.m_Player_Pause;
-- @ResetCam · variable · L1524-L1524 — public InputAction @ResetCam => m_Wrapper.m_Player_ResetCam;
-- @CameraLeft · variable · L1528-L1528 — public InputAction @CameraLeft => m_Wrapper.m_Player_CameraLeft;
-- @CameraRight · variable · L1532-L1532 — public InputAction @CameraRight => m_Wrapper.m_Player_CameraRight;
-- @Debug · variable · L1536-L1536 — public InputAction @Debug => m_Wrapper.m_Player_Debug;
-- @ToggleRoomOverview · variable · L1540-L1540 — public InputAction @ToggleRoomOverview => m_Wrapper.m_Player_ToggleRoomOverview;
-- Get · method · L1544-L1544 — public InputActionMap Get() { return m_Wrapper.m_Player; }
-- Enable · method · L1546-L1546 — public void Enable() { Get().Enable(); }
-- Disable · method · L1548-L1548 — public void Disable() { Get().Disable(); }
-- enabled · variable · L1550-L1550 — public bool enabled => Get().enabled;
-- AddCallbacks · method · L1563-L1603 — public void AddCallbacks(IPlayerActions instance)
-- UnregisterCallbacks · method · L1612-L1650 — private void UnregisterCallbacks(IPlayerActions instance)
-- RemoveCallbacks · method · L1656-L1660 — public void RemoveCallbacks(IPlayerActions instance)
-- SetCallbacks · method · L1671-L1677 — public void SetCallbacks(IPlayerActions instance)
-- @Player · variable · L1682-L1682 — public PlayerActions @Player => new PlayerActions(this);
-- UIActions · struct · L1697-L1840 — public struct UIActions
-- UIActions · method · L1704-L1704 — public UIActions(@PlayerInputs wrapper) { m_Wrapper = wrapper; }
-- @Point · variable · L1708-L1708 — public InputAction @Point => m_Wrapper.m_UI_Point;
-- @Click · variable · L1712-L1712 — public InputAction @Click => m_Wrapper.m_UI_Click;
-- @RightClick · variable · L1716-L1716 — public InputAction @RightClick => m_Wrapper.m_UI_RightClick;
-- @Rotate · variable · L1720-L1720 — public InputAction @Rotate => m_Wrapper.m_UI_Rotate;
-- @ResetRotation · variable · L1724-L1724 — public InputAction @ResetRotation => m_Wrapper.m_UI_ResetRotation;
-- @Cancel · variable · L1728-L1728 — public InputAction @Cancel => m_Wrapper.m_UI_Cancel;
-- @Pause · variable · L1732-L1732 — public InputAction @Pause => m_Wrapper.m_UI_Pause;
-- Get · method · L1736-L1736 — public InputActionMap Get() { return m_Wrapper.m_UI; }
-- Enable · method · L1738-L1738 — public void Enable() { Get().Enable(); }
-- Disable · method · L1740-L1740 — public void Disable() { Get().Disable(); }
-- enabled · variable · L1742-L1742 — public bool enabled => Get().enabled;
-- AddCallbacks · method · L1755-L1780 — public void AddCallbacks(IUIActions instance)
-- UnregisterCallbacks · method · L1789-L1812 — private void UnregisterCallbacks(IUIActions instance)
-- RemoveCallbacks · method · L1818-L1822 — public void RemoveCallbacks(IUIActions instance)
-- SetCallbacks · method · L1833-L1839 — public void SetCallbacks(IUIActions instance)
-- @UI · variable · L1844-L1844 — public UIActions @UI => new UIActions(this);
-- PauseUIActions · struct · L1862-L2035 — public struct PauseUIActions
-- PauseUIActions · method · L1869-L1869 — public PauseUIActions(@PlayerInputs wrapper) { m_Wrapper = wrapper; }
-- @Navigate · variable · L1873-L1873 — public InputAction @Navigate => m_Wrapper.m_PauseUI_Navigate;
-- @Submit · variable · L1877-L1877 — public InputAction @Submit => m_Wrapper.m_PauseUI_Submit;
-- @Cancel · variable · L1881-L1881 — public InputAction @Cancel => m_Wrapper.m_PauseUI_Cancel;
-- @Point · variable · L1885-L1885 — public InputAction @Point => m_Wrapper.m_PauseUI_Point;
-- @Click · variable · L1889-L1889 — public InputAction @Click => m_Wrapper.m_PauseUI_Click;
-- @ScrollWheel · variable · L1893-L1893 — public InputAction @ScrollWheel => m_Wrapper.m_PauseUI_ScrollWheel;
-- @MiddleClick · variable · L1897-L1897 — public InputAction @MiddleClick => m_Wrapper.m_PauseUI_MiddleClick;
-- @RightClick · variable · L1901-L1901 — public InputAction @RightClick => m_Wrapper.m_PauseUI_RightClick;
-- @TrackedDevicePosition · variable · L1905-L1905 — public InputAction @TrackedDevicePosition => m_Wrapper.m_PauseUI_TrackedDevicePosition;
-- @TrackedDeviceOrientation · variable · L1909-L1909 — public InputAction @TrackedDeviceOrientation => m_Wrapper.m_PauseUI_TrackedDeviceOrientation;
-- Get · method · L1913-L1913 — public InputActionMap Get() { return m_Wrapper.m_PauseUI; }
-- Enable · method · L1915-L1915 — public void Enable() { Get().Enable(); }
-- Disable · method · L1917-L1917 — public void Disable() { Get().Disable(); }
-- enabled · variable · L1919-L1919 — public bool enabled => Get().enabled;
-- AddCallbacks · method · L1932-L1966 — public void AddCallbacks(IPauseUIActions instance)
-- UnregisterCallbacks · method · L1975-L2007 — private void UnregisterCallbacks(IPauseUIActions instance)
-- RemoveCallbacks · method · L2013-L2017 — public void RemoveCallbacks(IPauseUIActions instance)
-- SetCallbacks · method · L2028-L2034 — public void SetCallbacks(IPauseUIActions instance)
-- @PauseUI · variable · L2039-L2039 — public PauseUIActions @PauseUI => new PauseUIActions(this);
-- KeyboardMouseScheme · variable · L2045-L2052 — public InputControlScheme KeyboardMouseScheme
-- GamepadScheme · variable · L2058-L2065 — public InputControlScheme GamepadScheme
-- TouchScheme · variable · L2071-L2078 — public InputControlScheme TouchScheme
-- JoystickScheme · variable · L2084-L2091 — public InputControlScheme JoystickScheme
-- XRScheme · variable · L2097-L2104 — public InputControlScheme XRScheme
-- IPlayerActions · interface · L2110-L2196 — public interface IPlayerActions
-- OnMove · method · L2118-L2118 — void OnMove(InputAction.CallbackContext context);
-- OnRotate · method · L2125-L2125 — void OnRotate(InputAction.CallbackContext context);
-- OnDash · method · L2132-L2132 — void OnDash(InputAction.CallbackContext context);
-- OnInteract · method · L2139-L2139 — void OnInteract(InputAction.CallbackContext context);
-- OnTake · method · L2146-L2146 — void OnTake(InputAction.CallbackContext context);
-- OnSet · method · L2153-L2153 — void OnSet(InputAction.CallbackContext context);
-- OnPause · method · L2160-L2160 — void OnPause(InputAction.CallbackContext context);
-- OnResetCam · method · L2167-L2167 — void OnResetCam(InputAction.CallbackContext context);
-- OnCameraLeft · method · L2174-L2174 — void OnCameraLeft(InputAction.CallbackContext context);
-- OnCameraRight · method · L2181-L2181 — void OnCameraRight(InputAction.CallbackContext context);
-- OnDebug · method · L2188-L2188 — void OnDebug(InputAction.CallbackContext context);
-- OnToggleRoomOverview · method · L2195-L2195 — void OnToggleRoomOverview(InputAction.CallbackContext context);
-- IUIActions · interface · L2202-L2253 — public interface IUIActions
-- OnPoint · method · L2210-L2210 — void OnPoint(InputAction.CallbackContext context);
-- OnClick · method · L2217-L2217 — void OnClick(InputAction.CallbackContext context);
-- OnRightClick · method · L2224-L2224 — void OnRightClick(InputAction.CallbackContext context);
-- OnRotate · method · L2231-L2231 — void OnRotate(InputAction.CallbackContext context);
-- OnResetRotation · method · L2238-L2238 — void OnResetRotation(InputAction.CallbackContext context);
-- OnCancel · method · L2245-L2245 — void OnCancel(InputAction.CallbackContext context);
-- OnPause · method · L2252-L2252 — void OnPause(InputAction.CallbackContext context);
-- IPauseUIActions · interface · L2259-L2331 — public interface IPauseUIActions
-- OnNavigate · method · L2267-L2267 — void OnNavigate(InputAction.CallbackContext context);
-- OnSubmit · method · L2274-L2274 — void OnSubmit(InputAction.CallbackContext context);
-- OnCancel · method · L2281-L2281 — void OnCancel(InputAction.CallbackContext context);
-- OnPoint · method · L2288-L2288 — void OnPoint(InputAction.CallbackContext context);
-- OnClick · method · L2295-L2295 — void OnClick(InputAction.CallbackContext context);
-- OnScrollWheel · method · L2302-L2302 — void OnScrollWheel(InputAction.CallbackContext context);
-- OnMiddleClick · method · L2309-L2309 — void OnMiddleClick(InputAction.CallbackContext context);
-- OnRightClick · method · L2316-L2316 — void OnRightClick(InputAction.CallbackContext context);
-- OnTrackedDevicePosition · method · L2323-L2323 — void OnTrackedDevicePosition(InputAction.CallbackContext context);
-- OnTrackedDeviceOrientation · method · L2330-L2330 — void OnTrackedDeviceOrientation(InputAction.CallbackContext context);
+- @PlayerInputs · method · L85-L1431 — public @PlayerInputs()
+- Dispose · method · L1443-L1446 — public void Dispose()
+- bindingMask · variable · L1449-L1453 — public InputBinding? bindingMask
+- devices · variable · L1456-L1460 — public ReadOnlyArray<InputDevice>? devices
+- controlSchemes · variable · L1463-L1463 — public ReadOnlyArray<InputControlScheme> controlSchemes => asset.controlSchemes;
+- Contains · method · L1466-L1469 — public bool Contains(InputAction action)
+- GetEnumerator · method · L1472-L1475 — public IEnumerator<InputAction> GetEnumerator()
+- GetEnumerator · method · L1478-L1481 — IEnumerator IEnumerable.GetEnumerator()
+- Enable · method · L1484-L1487 — public void Enable()
+- Disable · method · L1490-L1493 — public void Disable()
+- bindings · variable · L1496-L1496 — public IEnumerable<InputBinding> bindings => asset.bindings;
+- FindAction · method · L1499-L1502 — public InputAction FindAction(string actionNameOrId, bool throwIfNotFound = false)
+- FindBinding · method · L1505-L1508 — public int FindBinding(InputBinding bindingMask, out InputAction action)
+- PlayerActions · struct · L1528-L1721 — public struct PlayerActions
+- PlayerActions · method · L1535-L1535 — public PlayerActions(@PlayerInputs wrapper) { m_Wrapper = wrapper; }
+- @Move · variable · L1539-L1539 — public InputAction @Move => m_Wrapper.m_Player_Move;
+- @Rotate · variable · L1543-L1543 — public InputAction @Rotate => m_Wrapper.m_Player_Rotate;
+- @Dash · variable · L1547-L1547 — public InputAction @Dash => m_Wrapper.m_Player_Dash;
+- @Interact · variable · L1551-L1551 — public InputAction @Interact => m_Wrapper.m_Player_Interact;
+- @Take · variable · L1555-L1555 — public InputAction @Take => m_Wrapper.m_Player_Take;
+- @Set · variable · L1559-L1559 — public InputAction @Set => m_Wrapper.m_Player_Set;
+- @Pause · variable · L1563-L1563 — public InputAction @Pause => m_Wrapper.m_Player_Pause;
+- @ResetCam · variable · L1567-L1567 — public InputAction @ResetCam => m_Wrapper.m_Player_ResetCam;
+- @CameraLeft · variable · L1571-L1571 — public InputAction @CameraLeft => m_Wrapper.m_Player_CameraLeft;
+- @CameraRight · variable · L1575-L1575 — public InputAction @CameraRight => m_Wrapper.m_Player_CameraRight;
+- @Debug · variable · L1579-L1579 — public InputAction @Debug => m_Wrapper.m_Player_Debug;
+- @ToggleRoomOverview · variable · L1583-L1583 — public InputAction @ToggleRoomOverview => m_Wrapper.m_Player_ToggleRoomOverview;
+- Get · method · L1587-L1587 — public InputActionMap Get() { return m_Wrapper.m_Player; }
+- Enable · method · L1589-L1589 — public void Enable() { Get().Enable(); }
+- Disable · method · L1591-L1591 — public void Disable() { Get().Disable(); }
+- enabled · variable · L1593-L1593 — public bool enabled => Get().enabled;
+- AddCallbacks · method · L1606-L1646 — public void AddCallbacks(IPlayerActions instance)
+- UnregisterCallbacks · method · L1655-L1693 — private void UnregisterCallbacks(IPlayerActions instance)
+- RemoveCallbacks · method · L1699-L1703 — public void RemoveCallbacks(IPlayerActions instance)
+- SetCallbacks · method · L1714-L1720 — public void SetCallbacks(IPlayerActions instance)
+- @Player · variable · L1725-L1725 — public PlayerActions @Player => new PlayerActions(this);
+- UIActions · struct · L1740-L1883 — public struct UIActions
+- UIActions · method · L1747-L1747 — public UIActions(@PlayerInputs wrapper) { m_Wrapper = wrapper; }
+- @Point · variable · L1751-L1751 — public InputAction @Point => m_Wrapper.m_UI_Point;
+- @Click · variable · L1755-L1755 — public InputAction @Click => m_Wrapper.m_UI_Click;
+- @RightClick · variable · L1759-L1759 — public InputAction @RightClick => m_Wrapper.m_UI_RightClick;
+- @Rotate · variable · L1763-L1763 — public InputAction @Rotate => m_Wrapper.m_UI_Rotate;
+- @ResetRotation · variable · L1767-L1767 — public InputAction @ResetRotation => m_Wrapper.m_UI_ResetRotation;
+- @Cancel · variable · L1771-L1771 — public InputAction @Cancel => m_Wrapper.m_UI_Cancel;
+- @Pause · variable · L1775-L1775 — public InputAction @Pause => m_Wrapper.m_UI_Pause;
+- Get · method · L1779-L1779 — public InputActionMap Get() { return m_Wrapper.m_UI; }
+- Enable · method · L1781-L1781 — public void Enable() { Get().Enable(); }
+- Disable · method · L1783-L1783 — public void Disable() { Get().Disable(); }
+- enabled · variable · L1785-L1785 — public bool enabled => Get().enabled;
+- AddCallbacks · method · L1798-L1823 — public void AddCallbacks(IUIActions instance)
+- UnregisterCallbacks · method · L1832-L1855 — private void UnregisterCallbacks(IUIActions instance)
+- RemoveCallbacks · method · L1861-L1865 — public void RemoveCallbacks(IUIActions instance)
+- SetCallbacks · method · L1876-L1882 — public void SetCallbacks(IUIActions instance)
+- @UI · variable · L1887-L1887 — public UIActions @UI => new UIActions(this);
+- PauseUIActions · struct · L1906-L2089 — public struct PauseUIActions
+- PauseUIActions · method · L1913-L1913 — public PauseUIActions(@PlayerInputs wrapper) { m_Wrapper = wrapper; }
+- @Navigate · variable · L1917-L1917 — public InputAction @Navigate => m_Wrapper.m_PauseUI_Navigate;
+- @Submit · variable · L1921-L1921 — public InputAction @Submit => m_Wrapper.m_PauseUI_Submit;
+- @Cancel · variable · L1925-L1925 — public InputAction @Cancel => m_Wrapper.m_PauseUI_Cancel;
+- @Point · variable · L1929-L1929 — public InputAction @Point => m_Wrapper.m_PauseUI_Point;
+- @Click · variable · L1933-L1933 — public InputAction @Click => m_Wrapper.m_PauseUI_Click;
+- @ScrollWheel · variable · L1937-L1937 — public InputAction @ScrollWheel => m_Wrapper.m_PauseUI_ScrollWheel;
+- @MiddleClick · variable · L1941-L1941 — public InputAction @MiddleClick => m_Wrapper.m_PauseUI_MiddleClick;
+- @RightClick · variable · L1945-L1945 — public InputAction @RightClick => m_Wrapper.m_PauseUI_RightClick;
+- @TrackedDevicePosition · variable · L1949-L1949 — public InputAction @TrackedDevicePosition => m_Wrapper.m_PauseUI_TrackedDevicePosition;
+- @TrackedDeviceOrientation · variable · L1953-L1953 — public InputAction @TrackedDeviceOrientation => m_Wrapper.m_PauseUI_TrackedDeviceOrientation;
+- @Pause · variable · L1957-L1957 — public InputAction @Pause => m_Wrapper.m_PauseUI_Pause;
+- Get · method · L1961-L1961 — public InputActionMap Get() { return m_Wrapper.m_PauseUI; }
+- Enable · method · L1963-L1963 — public void Enable() { Get().Enable(); }
+- Disable · method · L1965-L1965 — public void Disable() { Get().Disable(); }
+- enabled · variable · L1967-L1967 — public bool enabled => Get().enabled;
+- AddCallbacks · method · L1980-L2017 — public void AddCallbacks(IPauseUIActions instance)
+- UnregisterCallbacks · method · L2026-L2061 — private void UnregisterCallbacks(IPauseUIActions instance)
+- RemoveCallbacks · method · L2067-L2071 — public void RemoveCallbacks(IPauseUIActions instance)
+- SetCallbacks · method · L2082-L2088 — public void SetCallbacks(IPauseUIActions instance)
+- @PauseUI · variable · L2093-L2093 — public PauseUIActions @PauseUI => new PauseUIActions(this);
+- KeyboardMouseScheme · variable · L2099-L2106 — public InputControlScheme KeyboardMouseScheme
+- GamepadScheme · variable · L2112-L2119 — public InputControlScheme GamepadScheme
+- TouchScheme · variable · L2125-L2132 — public InputControlScheme TouchScheme
+- JoystickScheme · variable · L2138-L2145 — public InputControlScheme JoystickScheme
+- XRScheme · variable · L2151-L2158 — public InputControlScheme XRScheme
+- IPlayerActions · interface · L2164-L2250 — public interface IPlayerActions
+- OnMove · method · L2172-L2172 — void OnMove(InputAction.CallbackContext context);
+- OnRotate · method · L2179-L2179 — void OnRotate(InputAction.CallbackContext context);
+- OnDash · method · L2186-L2186 — void OnDash(InputAction.CallbackContext context);
+- OnInteract · method · L2193-L2193 — void OnInteract(InputAction.CallbackContext context);
+- OnTake · method · L2200-L2200 — void OnTake(InputAction.CallbackContext context);
+- OnSet · method · L2207-L2207 — void OnSet(InputAction.CallbackContext context);
+- OnPause · method · L2214-L2214 — void OnPause(InputAction.CallbackContext context);
+- OnResetCam · method · L2221-L2221 — void OnResetCam(InputAction.CallbackContext context);
+- OnCameraLeft · method · L2228-L2228 — void OnCameraLeft(InputAction.CallbackContext context);
+- OnCameraRight · method · L2235-L2235 — void OnCameraRight(InputAction.CallbackContext context);
+- OnDebug · method · L2242-L2242 — void OnDebug(InputAction.CallbackContext context);
+- OnToggleRoomOverview · method · L2249-L2249 — void OnToggleRoomOverview(InputAction.CallbackContext context);
+- IUIActions · interface · L2256-L2307 — public interface IUIActions
+- OnPoint · method · L2264-L2264 — void OnPoint(InputAction.CallbackContext context);
+- OnClick · method · L2271-L2271 — void OnClick(InputAction.CallbackContext context);
+- OnRightClick · method · L2278-L2278 — void OnRightClick(InputAction.CallbackContext context);
+- OnRotate · method · L2285-L2285 — void OnRotate(InputAction.CallbackContext context);
+- OnResetRotation · method · L2292-L2292 — void OnResetRotation(InputAction.CallbackContext context);
+- OnCancel · method · L2299-L2299 — void OnCancel(InputAction.CallbackContext context);
+- OnPause · method · L2306-L2306 — void OnPause(InputAction.CallbackContext context);
+- IPauseUIActions · interface · L2313-L2392 — public interface IPauseUIActions
+- OnNavigate · method · L2321-L2321 — void OnNavigate(InputAction.CallbackContext context);
+- OnSubmit · method · L2328-L2328 — void OnSubmit(InputAction.CallbackContext context);
+- OnCancel · method · L2335-L2335 — void OnCancel(InputAction.CallbackContext context);
+- OnPoint · method · L2342-L2342 — void OnPoint(InputAction.CallbackContext context);
+- OnClick · method · L2349-L2349 — void OnClick(InputAction.CallbackContext context);
+- OnScrollWheel · method · L2356-L2356 — void OnScrollWheel(InputAction.CallbackContext context);
+- OnMiddleClick · method · L2363-L2363 — void OnMiddleClick(InputAction.CallbackContext context);
+- OnRightClick · method · L2370-L2370 — void OnRightClick(InputAction.CallbackContext context);
+- OnTrackedDevicePosition · method · L2377-L2377 — void OnTrackedDevicePosition(InputAction.CallbackContext context);
+- OnTrackedDeviceOrientation · method · L2384-L2384 — void OnTrackedDeviceOrientation(InputAction.CallbackContext context);
+- OnPause · method · L2391-L2391 — void OnPause(InputAction.CallbackContext context);

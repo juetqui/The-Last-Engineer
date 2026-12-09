@@ -13,6 +13,7 @@ public class TubeLightController : MonoBehaviour
     private TubeLight _currentTube;
     private bool _isDispatching;            // inside TubeLight.PlayFill
     private bool _completedDuringDispatch;  // the tube completed synchronously (already in the asked state)
+    private bool _isPoweredOff;             // set by PowerOff: source events are ignored from then on
 
     public int Index => _sequence?.CurrentIndex ?? TubeLightSequence.NoTube;
 
@@ -51,8 +52,25 @@ public class TubeLightController : MonoBehaviour
     // rewinds from there. Assumes no source is raised from inside a tube's callbacks (none is today).
     private void OnActivationChanged(bool active)
     {
+        if (_isPoweredOff) return;
+
         ReleaseCurrentTube();
         Play(_sequence.Start(active));
+    }
+
+    // Drains the tubes with the regular drain sequence (rewinding if they were mid-fill) and ignores
+    // the source from then on, without touching the source itself. Lasts for the current run only.
+    public void PowerOff()
+    {
+        if (_isPoweredOff) return;
+
+        _isPoweredOff = true;
+
+        // Disabled: OnDisable already stopped the sequence; the flag keeps it from relighting.
+        if (!isActiveAndEnabled) return;
+
+        ReleaseCurrentTube();
+        Play(_sequence.Start(false));
     }
 
     // Iterative on purpose: tubes already in the asked state complete synchronously inside PlayFill,

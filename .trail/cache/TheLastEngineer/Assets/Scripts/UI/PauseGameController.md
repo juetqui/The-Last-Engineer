@@ -1,11 +1,21 @@
 # TheLastEngineer/Assets/Scripts/UI/PauseGameController.cs
 
-- PauseGameController · class · L7-L110 — public class PauseGameController : MonoBehaviour
-- Start · method · L19-L32 — private void Start()
-- PauseGame · method · L34-L48 — private void PauseGame(InputAction.CallbackContext context)
-- ResumeGame · method · L50-L55 — public void ResumeGame()
-- RestoreCursor · method · L59-L69 — private void RestoreCursor()
-- RestartLevel · method · L71-L75 — public void RestartLevel()
-- GoToScene · method · L77-L81 — public void GoToScene(string scene)
-- GoToDesktop · method · L83-L86 — public void GoToDesktop()
-- SetTimescale · method · L88-L109 — private void SetTimescale(bool isPaused)
+- PauseGameController · class · L8-L226 — public class PauseGameController : MonoBehaviour
+- IsInOptions · variable · L37-L37 — private bool IsInOptions => _navigator.Current == (IMenuPanel)_optionsPanel.Panel;
+- Awake · method · L39-L56 — private void Awake()
+- Start · method · L58-L74 — private void Start()
+- OnDestroy · method · L76-L86 — private void OnDestroy()
+- OnPauseInput · method · L88-L96 — private void OnPauseInput(InputAction.CallbackContext context)
+- PauseGame · method · L98-L111 — private void PauseGame()
+- ResumeGame · method · L114-L126 — public void ResumeGame()
+- ShowOptions · method · L129-L134 — public void ShowOptions()
+- OnOptionsBack · method · L136-L141 — private void OnOptionsBack()
+- ShowPausePanel · method · L143-L148 — private void ShowPausePanel()
+- HandleShown · method · L150-L154 — private void HandleShown()
+- HandleHidden · method · L156-L162 — private void HandleHidden()
+- RestoreCursor · method · L166-L176 — private void RestoreCursor()
+- RestartLevel · method · L178-L182 — public void RestartLevel()
+- GoToScene · method · L185-L194 — public void GoToScene(string scene)
+- GoToDesktop · method · L196-L201 — public void GoToDesktop()
+- ApplyPausedState · method · L203-L213 — private void ApplyPausedState()
+- ApplyResumedState · method · L215-L225 — private void ApplyResumedState()

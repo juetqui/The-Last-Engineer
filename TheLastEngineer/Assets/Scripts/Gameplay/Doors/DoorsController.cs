@@ -13,6 +13,9 @@ public class DoorController : MonoBehaviour
     private DoorsView _door;
     private bool _isOpen = false;
 
+    // Read-only view of the cached sources (filled in Awake), e.g. to reach the tube lights they drive.
+    public IReadOnlyList<IActivationSource> ActivationSources => _sources;
+
     private void Awake()
     {
         _door = GetComponent<DoorsView>();
