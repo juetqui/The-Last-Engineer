@@ -9,8 +9,11 @@ public class TubeLight : MonoBehaviour
     private Renderer _renderer;
     private MaterialPropertyBlock _mpb;
     private static readonly int StepProp = Shader.PropertyToID("_Step");
+    private static readonly int ColorProp = Shader.PropertyToID("_Color");
     private float _step;        // 0..1
-    private bool _connected;    // último pedido lógico
+    private Color _color;
+    private bool _hasColor;     // sin color asignado se respeta el del material
+    private bool _connected;    // Ãºltimo pedido lÃ³gico
     private Mode _mode = Mode.Idle;
     private enum Mode { Idle, TurningOn, TurningOff }
 
@@ -56,17 +59,28 @@ public class TubeLight : MonoBehaviour
     {
         _renderer.GetPropertyBlock(_mpb);
         _mpb.SetFloat(StepProp, _step);
+        if (_hasColor) _mpb.SetColor(ColorProp, _color);
         _renderer.SetPropertyBlock(_mpb);
     }
 
-    // --- API pública sincrónica para el CONTROLLER ---
+    // Color del relleno, lo decide el controller segÃºn el GlitchState que pide su fuente.
+    // Si llega antes del Awake se guarda y Awake lo aplica.
+    public void SetColor(Color color)
+    {
+        _color = color;
+        _hasColor = true;
+
+        if (_renderer != null) ApplyStep();
+    }
+
+    // --- API pÃºblica sincrÃ³nica para el CONTROLLER ---
     /// <summary>
-    /// Inicia transición. fill=true (llenar/encender), false (vaciar/apagar).
-    /// Si ya está en el estado objetivo, dispara eventos inmediatamente.
+    /// Inicia transiciÃ³n. fill=true (llenar/encender), false (vaciar/apagar).
+    /// Si ya estÃ¡ en el estado objetivo, dispara eventos inmediatamente.
     /// </summary>
     public void PlayFill(bool fill)
     {
-        // Si ya está como se pide, notificar al instante para no trabar la cadena
+        // Si ya estÃ¡ como se pide, notificar al instante para no trabar la cadena
         if (fill && IsFull)
         {
             OnFilled?.Invoke();
@@ -98,7 +112,7 @@ public class TubeLight : MonoBehaviour
 
     public void SetInstant(bool fill)
     {
-        // Setea instantáneamente el estado (útil para inicializar sin animación).
+        // Setea instantÃ¡neamente el estado (Ãºtil para inicializar sin animaciÃ³n).
         _mode = Mode.Idle;
         _connected = fill;
         _step = fill ? 1f : 0f;

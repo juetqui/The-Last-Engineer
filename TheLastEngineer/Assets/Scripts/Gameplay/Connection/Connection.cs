@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public class Connection : MonoBehaviour, IInteractable, IConnectable, IProximityListener, IActivationSource
+public class Connection : MonoBehaviour, IInteractable, IConnectable, IProximityListener, IActivationSource, IGlitchRequirement
 {
     #region -----INTERFACE VARIABLES-----
     public InteractablePriority Priority => InteractablePriority.Medium;
@@ -35,6 +35,7 @@ public class Connection : MonoBehaviour, IInteractable, IConnectable, IProximity
     private bool _isCorrectlyConnected = false;
 
     public GlitchState RequiredLevel {  get { return _requiredLevel; } }
+    public GlitchState RequiredState => _requiredLevel;
     public bool StartsConnected { get; private set; }
     public bool IsConnected => _recievedNode != null;
     public bool IsCorrectlyConnected => _isCorrectlyConnected;

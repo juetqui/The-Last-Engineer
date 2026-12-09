@@ -8,6 +8,7 @@ public class TubeLightController : MonoBehaviour
     // Index 0 is the tube next to the source (the Connection); the last one is the far end.
     [SerializeField] private List<TubeLight> _tubes = new List<TubeLight>();
     private IActivationSource _source;
+    private IGlitchRequirement _requirement;
     private TubeLightSequence _sequence;
 
     private TubeLight _currentTube;
@@ -24,9 +25,26 @@ public class TubeLightController : MonoBehaviour
     {
         _sequence = new TubeLightSequence(_tubes?.Count ?? 0);
         _source = GetComponent<IActivationSource>();
+        _requirement = GetComponent<IGlitchRequirement>();
 
         if (_source == null)
             Debug.LogWarning($"{nameof(TubeLightController)}: {name} has no IActivationSource; the tubes will never light up.", this);
+
+        if (_requirement == null)
+            Debug.LogWarning($"{nameof(TubeLightController)}: {name} has no IGlitchRequirement; the tubes keep their material color.", this);
+    }
+
+    // Start, not Awake: sources settle their required state in their own Awake (LaserReceptor
+    // sanitizes it), and the state never changes afterwards.
+    private void Start()
+    {
+        if (_requirement == null) return;
+
+        Color color = GlitchPalette.Default.ColorFor(_requirement.RequiredState);
+        foreach (TubeLight tube in _tubes)
+        {
+            if (tube != null) tube.SetColor(color);
+        }
     }
 
     // Subscribing in OnEnable runs before any Start, so an activation raised from a source's Start

@@ -9,7 +9,7 @@ using UnityEngine;
 /// (doors, tube lights) while fully charged. Lasers in any other state are ignored except for the
 /// negative feedback hook. Timings come from a LaserReceptorConfig preset.
 /// </summary>
-public class LaserReceptor : MonoBehaviour, ILaserReceptor, IActivationSource
+public class LaserReceptor : MonoBehaviour, ILaserReceptor, IActivationSource, IGlitchRequirement
 {
     private const float Empty = 0f;
     private const float Full = 1f;
@@ -45,6 +45,8 @@ public class LaserReceptor : MonoBehaviour, ILaserReceptor, IActivationSource
     private Tween _glowTween;
 
     public bool IsActive => _isCompleted;
+    // Sanitized in Awake: read it from Start onwards.
+    public GlitchState RequiredState => _requiredState;
     public event Action<bool> OnActivationChanged;
 
     private void Awake()
