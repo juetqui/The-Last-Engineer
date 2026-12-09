@@ -84,6 +84,9 @@ public static class DialogueSystemCreator
         portraitImage.preserveAspect = true;
         portraitImage.raycastTarget = false;
         LayoutElement portraitLayout = portrait.gameObject.AddComponent<LayoutElement>();
+        // El mínimo fija el tamaño: sin él, el HorizontalLayoutGroup encoge el retrato cuando el texto es largo.
+        portraitLayout.minWidth = PortraitSize;
+        portraitLayout.minHeight = PortraitSize;
         portraitLayout.preferredWidth = PortraitSize;
         portraitLayout.preferredHeight = PortraitSize;
         portrait.gameObject.SetActive(false);
@@ -97,6 +100,8 @@ public static class DialogueSystemCreator
         column.childForceExpandWidth = true;
         column.childForceExpandHeight = false;
         LayoutElement contentLayout = content.gameObject.AddComponent<LayoutElement>();
+        // Preferred 0 ignora el ancho de una línea sin cortes que reporta TMP: la columna usa solo el espacio sobrante.
+        contentLayout.preferredWidth = 0f;
         contentLayout.flexibleWidth = 1f;
         contentLayout.flexibleHeight = 1f;
 
