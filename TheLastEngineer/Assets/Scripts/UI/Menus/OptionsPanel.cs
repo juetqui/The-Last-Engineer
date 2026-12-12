@@ -7,8 +7,9 @@ using UnityEngine.UI;
 /// <summary>
 /// The options page: one slider per <see cref="GameSetting"/>, applied live and saved on <see cref="Commit"/>.
 /// It knows nothing about who opened it; the Back button only raises <see cref="BackRequested"/>.
+/// A <see cref="MenuPanel"/> beside it is optional: only menus driven by a MenuNavigator (pause) need one;
+/// <see cref="Panel"/> is null without it.
 /// </summary>
-[RequireComponent(typeof(MenuPanel))]
 public class OptionsPanel : MonoBehaviour
 {
     private const float PercentScale = 100f;
