@@ -13,7 +13,10 @@ config, docs) — no exception, whatever the size of the change or the skill/com
 only exemption is a request that just asks to describe or explain how something works.
 1. **Ask first.** Before writing the plan, ask every question the project's code and
    documentation (`doc/`, `doc/context/`, `.trail/learnings/`) do not answer. Never fill a gap
-   with an assumption; if nothing is open, say so explicitly.
+   with an assumption; if nothing is open, say so explicitly. Every question goes through the
+   `AskUserQuestion` tool — never as free text or a list in the message — with concrete options
+   the user can pick, each with a short description. When Claude has a preference, that option
+   goes first, marked "(Recommended)".
 2. **Always plan.** Present an action plan: the steps, the files touched, and the `Design:` line
    (`solid.md`).
 3. **Wait for approval.** Change nothing until the user approves the plan. If the scope changes
