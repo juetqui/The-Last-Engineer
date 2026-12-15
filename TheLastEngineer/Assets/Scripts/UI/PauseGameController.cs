@@ -68,9 +68,10 @@ public class PauseGameController : MonoBehaviour
 
         _optionsPanel.BackRequested += OnOptionsBack;
 
-        // Player/Pause opens the menu; once paused only the PauseUI map is enabled, so PauseUI/Pause closes it.
+        // Player/Pause (or UI/Pause while a dialogue holds the player) opens the menu; once paused only the PauseUI map is enabled, so PauseUI/Pause closes it.
         InputManager.Instance.pauseInput.started += OnPauseInput;
         InputManager.Instance.pauseUIInput.started += OnPauseInput;
+        InputManager.Instance.pauseFromUIMapInput.started += OnPauseInput;
     }
 
     private void OnDestroy()
@@ -83,6 +84,7 @@ public class PauseGameController : MonoBehaviour
 
         InputManager.Instance.pauseInput.started -= OnPauseInput;
         InputManager.Instance.pauseUIInput.started -= OnPauseInput;
+        InputManager.Instance.pauseFromUIMapInput.started -= OnPauseInput;
     }
 
     private void OnPauseInput(InputAction.CallbackContext context)

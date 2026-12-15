@@ -57,7 +57,8 @@ namespace DialogueSystem
         [SerializeField] private DialogueExitBehavior _onPlayerExit = DialogueExitBehavior.Continue;
 
         [Header("Player Control")]
-        [Tooltip("Bloquea el movimiento del Player mientras dure este diálogo (requiere un DialogueMovementBlockRelay).")]
+        [Tooltip("Solo para diálogos Automatic: retiene al Player mientras duren. Los Manual siempre lo retienen.\n" +
+                 "Requiere un DialogueMovementBlockRelay en el Player.")]
         [SerializeField] private bool _blockPlayerMovement;
 
         [Header("Events")]
@@ -262,6 +263,9 @@ namespace DialogueSystem
 
         private bool IsPlayer(Collider other)
         {
+            // Los triggers del Player (rangos de detección) no son su cuerpo.
+            if (other.isTrigger) return false;
+
             switch (_detectionMode)
             {
                 case PlayerDetectionMode.Tag:

@@ -23,6 +23,8 @@ public class InputManager : MonoBehaviour
     [HideInInspector] public InputAction pauseInput = default;
     // Pause also lives in the PauseUI map: once paused the Player map is disabled, so this is what closes the menu.
     [HideInInspector] public InputAction pauseUIInput = default;
+    // And in the UI map, which replaces the Player map during dialogues and the reactor cleaning sequence.
+    [HideInInspector] public InputAction pauseFromUIMapInput = default;
     [HideInInspector] public InputAction resetCamInput = default;
     [HideInInspector] public InputAction cameraRight = default;
     [HideInInspector] public InputAction cameraLeft = default;
@@ -83,6 +85,7 @@ public class InputManager : MonoBehaviour
         takeInput = playerInputs.Player.Take;
         pauseInput = playerInputs.Player.Pause;
         pauseUIInput = playerInputs.PauseUI.Pause;
+        pauseFromUIMapInput = playerInputs.UI.Pause;
         resetCamInput = playerInputs.Player.ResetCam;
         cameraRight = playerInputs.Player.CameraRight;
         cameraLeft = playerInputs.Player.CameraLeft;

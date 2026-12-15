@@ -5411,19 +5411,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _attachPos: {fileID: 6708625456362166821}
   _dropPos: {fileID: 4162636666471046875}
---- !u!114 &5273819460418826137
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2091603815914027958}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 45dcd9cf53f4eea4083b4da91a0fd553, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerNodeCheats
-  _nodePrefab: {fileID: 1806431658621694517, guid: 0b2ed19f9196aca4c900fdec3b16e479, type: 3}
 --- !u!114 &3727752383668633934
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5583,6 +5570,15 @@ MonoBehaviour:
     m_Interactions: 
     m_SingletonActionBindings: []
     m_Flags: 0
+  pauseUIInput:
+    m_Name: 
+    m_Type: 0
+    m_ExpectedControlType: 
+    m_Id: 9a80f59d-f835-4021-89a9-01e9214df327
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
   resetCamInput:
     m_Name: 
     m_Type: 0
@@ -5710,7 +5706,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2091603815914027958}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a1c08db12e0e81f49802d4193304f52f, type: 3}
   m_Name: 
@@ -5986,17 +5982,12 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2091603815914027958}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e7ca85c8e4128ae48bf0d97563d0a019, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   _checkpoints:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
@@ -6018,7 +6009,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 1003385001025871253}
         m_TargetAssemblyTypeName: PlayerController, Assembly-CSharp
-        m_MethodName: SetCanMove
+        m_MethodName: SetDialogueCanMove
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -6048,6 +6039,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   fadeStartDistance: 25
   fadeEndDistance: 40
+--- !u!114 &5273819460418826137
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2091603815914027958}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45dcd9cf53f4eea4083b4da91a0fd553, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerNodeCheats
+  _nodePrefab: {fileID: 1806431658621694517, guid: 0b2ed19f9196aca4c900fdec3b16e479, type: 3}
 --- !u!1 &2099355323106739889
 GameObject:
   m_ObjectHideFlags: 0

@@ -27,10 +27,8 @@ namespace DialogueSystem
         [Tooltip("Caracteres por segundo. 0 = usa la velocidad por defecto del Typewriter.")]
         [SerializeField, Min(0f)] private float _charactersPerSecond;
 
-        [Tooltip("Manual: espera el input del jugador. Automatic: avanza sola tras 'Delay Before Advance'.")]
-        [SerializeField] private DialogueAdvanceMode _advanceMode = DialogueAdvanceMode.Manual;
-
-        [Tooltip("Automatic: segundos que la línea queda en pantalla tras escribirse.\n" +
+        [Tooltip("Según el Advance Mode del diálogo.\n" +
+                 "Automatic: segundos que la línea queda en pantalla tras escribirse.\n" +
                  "Manual: segundos mínimos antes de aceptar el input (evita saltear la línea por accidente).")]
         [SerializeField, Min(0f)] private float _delayBeforeAdvance;
 
@@ -39,7 +37,6 @@ namespace DialogueSystem
         public Sprite Portrait => _portrait;
         public AudioClip TypingSound => _typingSound;
         public float CharactersPerSecond => _charactersPerSecond;
-        public DialogueAdvanceMode AdvanceMode => _advanceMode;
         public float DelayBeforeAdvance => _delayBeforeAdvance;
 
         public bool HasSpeaker => !string.IsNullOrWhiteSpace(_speakerName);

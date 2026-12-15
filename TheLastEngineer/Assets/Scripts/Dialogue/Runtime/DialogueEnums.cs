@@ -2,7 +2,7 @@ namespace DialogueSystem
 {
     // DialogueConflictPolicy vive en Dialogue.Rules (DialogueArbitration.cs) porque la usa la lógica testeable.
 
-    /// <summary>Cómo avanza una línea una vez que terminó de escribirse.</summary>
+    /// <summary>Cómo avanzan las líneas de un diálogo una vez que terminaron de escribirse.</summary>
     public enum DialogueAdvanceMode
     {
         /// <summary>Espera el input de avance del jugador.</summary>

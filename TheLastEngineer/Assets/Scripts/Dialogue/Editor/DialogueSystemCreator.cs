@@ -2,7 +2,6 @@ using DialogueSystem;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -13,8 +12,6 @@ public static class DialogueSystemCreator
 {
     private const string MenuPath = "GameObject/Dialogue/Dialogue System (Manager + UI)";
     private const int MenuPriority = 10;
-    private const string InputAssetFilter = "DialogueInputs t:InputActionAsset";
-    private const string AdvanceActionPath = "Dialogue/Advance";
 
     private static readonly Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
     private const float ScalerMatch = 0.5f;
@@ -132,7 +129,7 @@ public static class DialogueSystemCreator
             ("_portraitImage", portraitImage),
             ("_typewriter", typewriter),
             ("_advanceIndicator", indicator.gameObject));
-        SetReferences(manager, ("_ui", ui), ("_advanceAction", FindAdvanceAction()));
+        SetReferences(manager, ("_ui", ui));
 
         Undo.RegisterCreatedObjectUndo(root, "Create Dialogue System");
         Selection.activeGameObject = root;
@@ -154,24 +151,6 @@ public static class DialogueSystemCreator
         text.raycastTarget = false;
         text.richText = true;
         return text;
-    }
-
-    private static InputActionReference FindAdvanceAction()
-    {
-        string[] guids = AssetDatabase.FindAssets(InputAssetFilter);
-        foreach (string guid in guids)
-        {
-            string path = AssetDatabase.GUIDToAssetPath(guid);
-            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(path))
-            {
-                if (asset is InputActionReference reference && reference.action != null &&
-                    $"{reference.action.actionMap.name}/{reference.action.name}" == AdvanceActionPath)
-                    return reference;
-            }
-        }
-
-        Debug.LogWarning($"[Dialogue] No se encontró la acción '{AdvanceActionPath}' en DialogueInputs. Asignala a mano en el DialogueManager.");
-        return null;
     }
 
     private static void SetReferences(Object target, params (string field, Object value)[] references)

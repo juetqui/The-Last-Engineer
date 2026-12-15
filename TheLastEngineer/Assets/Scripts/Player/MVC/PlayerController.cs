@@ -313,7 +313,8 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
 
     private void OnCancelSelect()
     {
-        if (!InspectionSystem.Instance.CanRotate) return;
+        // UI/Cancel is also live during dialogues, in scenes that may have no inspection system.
+        if (InspectionSystem.Instance == null || !InspectionSystem.Instance.CanRotate) return;
 
         OnInteractableSelected?.Invoke(null);
     }
@@ -548,6 +549,24 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     #region PLATFORM TP MANAGEMENT
     public void OnPlatformMoving(Vector3 displacement) => _model.OnPlatformMoving(displacement);
     public void SetCanMove(bool canMove) => _canMove = canMove;
+
+    /// <summary>
+    /// Wired to the DialogueMovementBlockRelay. While a dialogue holds the player the UI map replaces
+    /// the Player map, so no gameplay action fires and UI/Click passes the lines.
+    /// </summary>
+    public void SetDialogueCanMove(bool canMove)
+    {
+        SetCanMove(canMove);
+
+        // InputHandler stops reporting movement while the Player map is off: without this the last
+        // direction would survive and move the player if a respawn turns _canMove back on.
+        _move = Vector2.zero;
+
+        InputManager inputs = InputManager.Instance;
+        if (inputs == null || !inputs.isActiveAndEnabled) return;
+
+        inputs.UpdateActionMap(canMove ? ActionMaps.Player : ActionMaps.UI);
+    }
     #endregion
 
     #region LASER MANAGEMENT

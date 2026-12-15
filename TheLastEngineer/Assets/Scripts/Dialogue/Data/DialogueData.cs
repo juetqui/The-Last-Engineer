@@ -14,9 +14,14 @@ namespace DialogueSystem
         [Tooltip("Notas internas para el equipo (no se muestran en el juego).")]
         [SerializeField, TextArea(1, 4)] private string _designerNotes;
 
+        [Tooltip("Cómo avanzan todas las líneas de este diálogo.\n" +
+                 "Manual: esperan el input del jugador. Automatic: avanzan solas tras su 'Delay Before Advance'.")]
+        [SerializeField] private DialogueAdvanceMode _advanceMode = DialogueAdvanceMode.Manual;
+
         [Tooltip("Líneas que se muestran en orden.")]
         [SerializeField] private List<DialogueLine> _lines = new List<DialogueLine>();
 
+        public DialogueAdvanceMode AdvanceMode => _advanceMode;
         public int LineCount => _lines.Count;
 
         /// <summary>Un diálogo es reproducible si tiene al menos una línea con texto.</summary>

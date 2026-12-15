@@ -26,9 +26,6 @@ namespace DialogueSystem
         [SerializeField] private DialogueUI _ui;
 
         [Header("Input")]
-        [Tooltip("Acción de tipo Button para avanzar/completar. Por defecto: DialogueInputs > Dialogue/Advance.")]
-        [SerializeField] private InputActionReference _advanceAction;
-
         [Tooltip("Segundos tras empezar un diálogo en los que se ignora el input (evita saltear la primera línea con la misma pulsación que lo disparó).")]
         [SerializeField, Min(0f)] private float _inputGraceTime = DefaultInputGraceTime;
 
@@ -68,7 +65,6 @@ namespace DialogueSystem
         private DialogueRequest _current;
         private Coroutine _dialogueRoutine;
         private InputAction _boundAction;
-        private bool _actionEnabledByManager;
         private int _lineIndex = -1;
         private bool _acceptsAdvance;
         private bool _advanceRequested;
@@ -109,6 +105,16 @@ namespace DialogueSystem
         {
             if (Instance != this) return;
             BindInput();
+        }
+
+        private void Start()
+        {
+            // Al cargar la escena el InputManager puede no existir todavía en OnEnable.
+            if (Instance != this) return;
+            BindInput();
+
+            if (_boundAction == null)
+                Debug.LogWarning("[Dialogue] No hay InputManager en la escena: solo funcionarán las líneas automáticas y Advance() por código.", this);
         }
 
         private void OnDisable()
@@ -264,7 +270,7 @@ namespace DialogueSystem
 
             Log("Inicia", request);
 
-            if (request.BlockMovement) SetMovementBlocked(true);
+            if (request.HoldsPlayer) SetMovementBlocked(true);
             _ui.Open();
 
             request.NotifyStarted();
@@ -279,6 +285,7 @@ namespace DialogueSystem
         private IEnumerator RunDialogue(DialogueRequest request)
         {
             DialogueData data = request.Data;
+            bool isManual = data.AdvanceMode == DialogueAdvanceMode.Manual;
 
             for (int i = 0; i < data.LineCount; i++)
             {
@@ -297,8 +304,6 @@ namespace DialogueSystem
 
                 LineTyped?.Invoke(request, i);
                 if (_current != request) yield break;
-
-                bool isManual = line.AdvanceMode == DialogueAdvanceMode.Manual;
 
                 // Automática: se puede adelantar con input. Manual: espera mínima sin aceptar input.
                 _acceptsAdvance = !isManual && _allowSkippingAutomaticLines;
@@ -350,7 +355,7 @@ namespace DialogueSystem
                 _ui.SetAdvanceIndicatorVisible(false);
             }
 
-            if (ended.BlockMovement) SetMovementBlocked(false);
+            if (ended.HoldsPlayer) SetMovementBlocked(false);
 
             Log($"Termina ({reason})", ended);
             ended.NotifyEnded(reason);
@@ -391,23 +396,14 @@ namespace DialogueSystem
 
         #region Input
 
+        // UI/Click del InputManager: solo está activa con el mapa de UI, que enciende el Player cuando un
+        // diálogo lo retiene. El Manager nunca habilita ni deshabilita mapas.
         private void BindInput()
         {
-            if (_advanceAction == null || _advanceAction.action == null)
-            {
-                Debug.LogWarning("[Dialogue] DialogueManager sin acción de avance: solo funcionarán las líneas automáticas y Advance() por código.", this);
-                return;
-            }
+            if (_boundAction != null || InputManager.Instance == null || InputManager.Instance.click == null) return;
 
-            _boundAction = _advanceAction.action;
+            _boundAction = InputManager.Instance.click;
             _boundAction.performed += OnAdvancePerformed;
-
-            // Solo habilitamos esta acción puntual; nunca tocamos los Action Maps del Player.
-            if (!_boundAction.enabled)
-            {
-                _boundAction.Enable();
-                _actionEnabledByManager = true;
-            }
         }
 
         private void UnbindInput()
@@ -415,9 +411,6 @@ namespace DialogueSystem
             if (_boundAction == null) return;
 
             _boundAction.performed -= OnAdvancePerformed;
-            if (_actionEnabledByManager) _boundAction.Disable();
-
-            _actionEnabledByManager = false;
             _boundAction = null;
         }
 

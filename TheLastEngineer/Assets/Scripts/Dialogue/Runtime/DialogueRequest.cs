@@ -18,6 +18,12 @@ namespace DialogueSystem
         /// <summary>Si es true, el Manager bloquea el movimiento del Player mientras dure el diálogo.</summary>
         public bool BlockMovement { get; set; }
 
+        /// <summary>
+        /// Un diálogo Manual siempre retiene al Player: el input de avance (UI/Click) solo existe con el
+        /// mapa de UI activo, así que sin retenerlo la línea no se podría pasar nunca.
+        /// </summary>
+        public bool HoldsPlayer => BlockMovement || (Data != null && Data.AdvanceMode == DialogueAdvanceMode.Manual);
+
         /// <summary>Objeto que originó el pedido (para debug).</summary>
         public UnityEngine.Object Source { get; }
 
