@@ -4,7 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Single holder of an object's glitch state (a NodeController, a Glitcheable or an Intangible).
 /// Reactive behaviour (visuals, colliders, FSMs) subscribes to OnGlitchStateChanged instead of
-/// being called by hand. Only GlitchTransferManager changes the state.
+/// being called by hand. Only GlitchTransferManager changes the state during play; PlayerNodeCheats
+/// also sets it once on the nodes it spawns.
 /// </summary>
 [DisallowMultipleComponent]
 public class GlitchComponent : MonoBehaviour
@@ -50,7 +51,7 @@ public class GlitchComponent : MonoBehaviour
     /// <summary>
     /// Load-time guard for data the Editor checks could not see (a prefab never opened in a scene):
     /// an invalid state is reported and replaced by Clean without raising the event, because no
-    /// subscriber has read the initial state yet. The only write outside GlitchTransferManager.
+    /// subscriber has read the initial state yet. The only write that skips SetState.
     /// </summary>
     public void SanitizeOnLoad(GlitchContainerKind kind)
     {
@@ -62,7 +63,10 @@ public class GlitchComponent : MonoBehaviour
         _currentLevel = GlitchState.Clean;
     }
 
-    /// <summary>The only state mutator in the project; only GlitchTransferManager calls it.</summary>
+    /// <summary>
+    /// The only state mutator in the project. Called by GlitchTransferManager and, right after
+    /// spawning a node, by PlayerNodeCheats.
+    /// </summary>
     public void SetState(GlitchState state)
     {
         if (state == _currentLevel) return;

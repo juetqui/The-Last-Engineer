@@ -22,23 +22,22 @@ public class RouteStationLight : MonoBehaviour
     [SerializeField] private Ease _blinkEase = Ease.InOutSine;
 
     [Header("On / off (platform arrived / powered off)")]
-    [ColorUsage(true, true)]
-    [SerializeField] private Color _onColor = Color.white;
     [SerializeField, Min(0f)] private float _switchDuration = 0.5f;
     [SerializeField] private Ease _switchEase = Ease.OutSine;
 
     // Every scanner among the children, told each state change of this station.
-    private StationScannerEffect[] _scanners = System.Array.Empty<StationScannerEffect>();
+    // Null until first needed: SetOnColor can run before this Awake.
+    private StationScannerEffect[] _scanners;
     private Material[] _materials = System.Array.Empty<Material>();
     private Light[] _lights = System.Array.Empty<Light>();
     private StationLightMovement[] _movements = System.Array.Empty<StationLightMovement>();
+    // Set by PlatformStationLights from the level the platform's connection requires.
+    private Color _onColor = Color.white;
     private Color _current = Color.black;
     private Tween _tween;
 
     private void Awake()
     {
-        _scanners = GetComponentsInChildren<StationScannerEffect>(true);
-
         int count = 0;
         int lightCount = 0;
         int movementCount = 0;
@@ -94,6 +93,23 @@ public class RouteStationLight : MonoBehaviour
         {
             if (material != null)
                 Destroy(material);
+        }
+    }
+
+    private StationScannerEffect[] Scanners => _scanners ??= GetComponentsInChildren<StationScannerEffect>(true);
+
+    /// <summary>
+    /// Sets the color the lights stay on with (from the next time they turn on) and the base color of the scanners
+    /// (at once). Meant for setup; safe to call before this component's Awake.
+    /// </summary>
+    public void SetOnColor(Color color)
+    {
+        _onColor = color;
+
+        foreach (StationScannerEffect scanner in Scanners)
+        {
+            if (scanner != null)
+                scanner.SetBaseColor(color);
         }
     }
 
@@ -154,7 +170,7 @@ public class RouteStationLight : MonoBehaviour
 
     private void SetScannerState(StationScanState state)
     {
-        foreach (StationScannerEffect scanner in _scanners)
+        foreach (StationScannerEffect scanner in Scanners)
         {
             if (scanner != null)
                 scanner.SetState(state, _blinkColor);

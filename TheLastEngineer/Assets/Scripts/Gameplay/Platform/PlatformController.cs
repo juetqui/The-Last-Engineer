@@ -72,6 +72,9 @@ public class PlatformController : MonoBehaviour
     /// <summary>A connection with the required level is powering the platform.</summary>
     public bool IsPowered { get; private set; }
 
+    /// <summary>The glitch level its connection needs to power it (available before Awake). Clean without a connection.</summary>
+    public GlitchState RequiredLevel => _connection != null ? _connection.RequiredLevel : GlitchState.Clean;
+
     public IMovablePassenger Passenger => _passenger;
     public PlatformMotor Motor { get; private set; }
     public RouteManager Route { get; private set; }

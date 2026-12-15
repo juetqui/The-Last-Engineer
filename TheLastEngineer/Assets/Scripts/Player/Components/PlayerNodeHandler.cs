@@ -23,6 +23,7 @@ public class PlayerNodeHandler : MonoBehaviour
     public bool IsCorrupted { get; private set; }
     public Transform AttachTransform { get; private set; }
     public Vector3 AttachPos { get; private set; }
+    public Vector3 DropPosition => _dropPos.position;
     #endregion
 
     public Action<bool, GlitchState> OnNodeGrabbed;

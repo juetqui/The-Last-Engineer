@@ -30,13 +30,17 @@ public class PlatformStationLights : MonoBehaviour
             return;
         }
 
+        Color onColor = GlitchPalette.Default.ColorFor(_platform.RequiredLevel);
+
         // Read from the serialized route, so the lights are known even if the platform hasn't run Awake yet.
         foreach (StationsStops stop in _platform.Stops)
         {
             if (stop == null || !stop.IsStation || stop.Position == null) continue;
 
-            if (stop.Position.TryGetComponent(out RouteStationLight stationLight))
-                _lights[stop.Position] = stationLight;
+            if (!stop.Position.TryGetComponent(out RouteStationLight stationLight)) continue;
+
+            stationLight.SetOnColor(onColor);
+            _lights[stop.Position] = stationLight;
         }
     }
 

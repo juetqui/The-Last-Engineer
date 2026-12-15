@@ -1,29 +1,40 @@
 using UnityEngine;
 
+/// <summary>
+/// Fades this renderer's emissive to the glitch palette color of the level its connection requires when a correct
+/// node is plugged, and to the disabled color when it is unplugged.
+/// </summary>
 public class EmissiveListener : MonoBehaviour
 {
+    private static readonly int EmissiveColorId = Shader.PropertyToID("_EmissiveColor");
+
     [SerializeField] private Connection _connection;
     
     [ColorUsageAttribute(true, true)]
-    [SerializeField] private Color _enabledColor;
-    [ColorUsageAttribute(true, true)]
     [SerializeField] private Color _disabledColor;
     
+    [Tooltip("Seconds each fade between the enabled and disabled colors takes.")]
     [SerializeField] private float _lerpTime = 1f;
 
-    private Renderer _renderer = default;
+    private Material _material = default;
 
+    // From the glitch palette. Without a connection it is never shown.
+    private Color _enabledColor;
+    private Color _startColor;
     private Color _targetColor;
     private float _timer = 0f;
     private bool _changeColor = false;
 
     void Awake()
     {
-        _renderer = GetComponent<Renderer>();
+        _material = GetComponent<Renderer>().material;
         CheckConnectedNode(GlitchState.Clean, false);
 
         if (_connection != null)
+        {
+            _enabledColor = GlitchPalette.Default.ColorFor(_connection.RequiredLevel);
             _connection.OnInitialized += Initialize;
+        }
     }
 
     private void Initialize()
@@ -37,27 +48,23 @@ public class EmissiveListener : MonoBehaviour
             LerpColors();
     }
 
+    // Every change fades from the color shown right now, so one that interrupts another doesn't jump.
     private void CheckConnectedNode(GlitchState nodeType, bool connected)
     {
-        if (connected) _targetColor = _enabledColor;
-        else _targetColor = _disabledColor;
-
+        _startColor = _material.GetColor(EmissiveColorId);
+        _targetColor = connected ? _enabledColor : _disabledColor;
+        _timer = 0f;
         _changeColor = true;
     }
 
     private void LerpColors()
     {
         _timer += Time.deltaTime;
-        
-        Color currentColor = _renderer.material.GetColor("_EmissiveColor");
-        Color newColor = Color.Lerp(currentColor, _targetColor, _timer);
-        
-        _renderer.material.SetColor("_EmissiveColor", newColor);
-        
-        if (_timer >= _lerpTime)
-        {
-            _renderer.material.SetColor("_EmissiveColor", _targetColor);
+
+        float progress = _lerpTime > 0f ? Mathf.Clamp01(_timer / _lerpTime) : 1f;
+        _material.SetColor(EmissiveColorId, Color.Lerp(_startColor, _targetColor, progress));
+
+        if (progress >= 1f)
             _changeColor = false;
-        }
     }
 }
