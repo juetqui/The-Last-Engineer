@@ -12,10 +12,17 @@ public class ParedFillConnection : MonoBehaviour
     private static readonly int ColorAltId = Shader.PropertyToID("_ColorAlt");
 
     [SerializeField] private Connection _connection;
+
+    [Tooltip("Reloj compartido del titileo por nodo incorrecto. Por defecto, el del objeto de la Connection.")]
+    [SerializeField] private ConnectionErrorBlink _errorBlink;
     [SerializeField] private float duration = 1.2f;
 
     [Tooltip("Multiplicador de emision HDR que se aplica a _ColorAlt.")]
     [SerializeField] private float _altEmissionIntensity = 3f;
+
+    [Tooltip("Color de la pared mientras hay un nodo de otro nivel conectado. _ColorAlt lo multiplica por la intensidad de arriba.")]
+    [ColorUsage(true, true)]
+    [SerializeField] private Color _errorColor = Color.red;
 
     private CancellationTokenSource _cancelSource = default;
     private Renderer _renderer = default;
@@ -36,11 +43,29 @@ public class ParedFillConnection : MonoBehaviour
         ApplyPaletteColors();
 
         _connection.OnNodeConnected += CheckConnectedNode;
+
+        if (_errorBlink == null) _errorBlink = _connection.GetComponent<ConnectionErrorBlink>();
+
+        if (_errorBlink != null)
+        {
+            _errorBlink.OnBlinkingChanged += OnErrorBlinkingChanged;
+            _errorBlink.OnLevelChanged += ApplyErrorBrightness;
+        }
+        else
+        {
+            Debug.LogWarning($"[ParedFillConnection] '{name}' found no ConnectionErrorBlink; a wrong node will not blink.", this);
+        }
     }
 
     private void OnDestroy()
     {
         if (_connection != null) _connection.OnNodeConnected -= CheckConnectedNode;
+
+        if (_errorBlink != null)
+        {
+            _errorBlink.OnBlinkingChanged -= OnErrorBlinkingChanged;
+            _errorBlink.OnLevelChanged -= ApplyErrorBrightness;
+        }
 
         _cancelSource?.Cancel();
         _cancelSource?.Dispose();
@@ -61,6 +86,34 @@ public class ParedFillConnection : MonoBehaviour
     {
         if (isConnected) Fill();
         else Empty();
+    }
+
+    // Nodo incorrecto: la pared se llena igual y titila en rojo al ritmo del reloj compartido.
+    private void OnErrorBlinkingChanged(bool blinking)
+    {
+        if (blinking)
+        {
+            Fill();
+        }
+        else
+        {
+            ApplyPaletteColors();
+            Empty();
+        }
+    }
+
+    // brightness: 0 = apagado (negro), 1 = rojo; lo publica ConnectionErrorBlink.
+    private void ApplyErrorBrightness(float brightness)
+    {
+        if (_material == null) return;
+
+        Color baseColor = Color.Lerp(Color.black, _errorColor, brightness);
+        Color altColor = baseColor * _altEmissionIntensity;
+        baseColor.a = 1f;
+        altColor.a = 1f;
+
+        _material.SetColor(ColorDefaultId, baseColor);
+        _material.SetColor(ColorAltId, altColor);
     }
 
     public void Fill()
