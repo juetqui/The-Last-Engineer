@@ -35,6 +35,12 @@ public class LevelLoader : MonoBehaviour
 
     public Action OnLoading;
 
+    /// <summary>Full-screen fade image of the loader that survives scene changes; read it when needed, don't cache it.</summary>
+    public Image FadePanel => loadingFade;
+
+    /// <summary>True from <see cref="SetScene"/> until the new scene has faded in; the loader owns the panel meanwhile.</summary>
+    public bool IsLoading => _isLoading;
+
     private void Awake()
     {
         // La instancia duplicada se destruye y corta aca: sin el return seguiria

@@ -11,6 +11,8 @@ using UnityEngine.UI;
 /// camera blend is ever visible), the event camera takes over, <see cref="FeedbackStopRequested"/> is raised
 /// (the proximity feedback fades out, the pillars' liquid turns Clean), every registered participant reports
 /// back (<see cref="ReportFeedbackStopped"/>) and the game camera comes back.
+/// The fades use the live <see cref="LevelLoader"/>'s panel: the one in this scene is destroyed as a
+/// duplicate when the level is loaded from another scene.
 /// Each <see cref="ProximityFeedbackZone"/> and <see cref="ReactorPillarController"/> that goes with this
 /// reactor references it in the Inspector and registers itself while enabled.
 /// </summary>
@@ -21,9 +23,6 @@ public class ReactorCleaningController : MonoBehaviour
 
     [Header("Trigger")]
     [SerializeField] private Inspectionable _inspectionable;
-
-    [Header("Fade panel")]
-    [SerializeField] private Image _panel;
 
     [Header("Cameras")]
     [SerializeField] private CinemachineCamera _gameCamera;
@@ -96,14 +95,11 @@ public class ReactorCleaningController : MonoBehaviour
 
     private void Awake()
     {
-        if (_inspectionable == null || _panel == null || _gameCamera == null || _eventCamera == null)
+        if (_inspectionable == null || _gameCamera == null || _eventCamera == null)
         {
-            Debug.LogError($"[{nameof(ReactorCleaningController)}] '{name}': assign the inspectionable, the panel and both cameras.", this);
+            Debug.LogError($"[{nameof(ReactorCleaningController)}] '{name}': assign the inspectionable and both cameras.", this);
             enabled = false;
-            return;
         }
-
-        SetPanelAlpha(Transparent);
     }
 
     private void OnEnable()
@@ -120,10 +116,12 @@ public class ReactorCleaningController : MonoBehaviour
         {
             StopCoroutine(_sequence);
             _sequence = null;
+
+            // Only if the sequence was using it: the panel is shared with the level loader.
+            _fadeTween.Stop();
+            if (TryGetFadePanel(out Image panel)) SetAlpha(panel, Transparent);
         }
 
-        _fadeTween.Stop();
-        if (_panel != null) SetPanelAlpha(Transparent);
         RestoreCameraPriorities();
         UnlockInput();
     }
@@ -161,6 +159,10 @@ public class ReactorCleaningController : MonoBehaviour
     private void StartSequence()
     {
         if (!isActiveAndEnabled) return;
+
+        if (LevelLoader.Instance == null)
+            Debug.LogWarning($"[{nameof(ReactorCleaningController)}] '{name}': no {nameof(LevelLoader)} in the scene; the sequence plays without fades.", this);
+
         _sequence = StartCoroutine(PlaySequence());
     }
 
@@ -209,13 +211,15 @@ public class ReactorCleaningController : MonoBehaviour
     private IEnumerator Fade(float alpha, float duration)
     {
         _fadeTween.Stop();
+        if (!TryGetFadePanel(out Image panel)) yield break;
+
         if (duration <= 0f)
         {
-            SetPanelAlpha(alpha);
+            SetAlpha(panel, alpha);
             yield break;
         }
 
-        _fadeTween = Tween.Alpha(_panel, alpha, duration, _easeType);
+        _fadeTween = Tween.Alpha(panel, alpha, duration, _easeType);
         yield return _fadeTween.ToYieldInstruction();
     }
 
@@ -260,11 +264,19 @@ public class ReactorCleaningController : MonoBehaviour
         if (PlayerController.Instance != null) PlayerController.Instance.SetCanMove(true);
     }
 
-    private void SetPanelAlpha(float alpha)
+    // False while a scene is loading: the loader is fading the same panel.
+    private static bool TryGetFadePanel(out Image panel)
     {
-        Color color = _panel.color;
+        LevelLoader loader = LevelLoader.Instance;
+        panel = loader != null && !loader.IsLoading ? loader.FadePanel : null;
+        return panel != null;
+    }
+
+    private static void SetAlpha(Image panel, float alpha)
+    {
+        Color color = panel.color;
         color.a = alpha;
-        _panel.color = color;
+        panel.color = color;
     }
 
     private void OnValidate()

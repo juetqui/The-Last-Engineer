@@ -77293,6 +77293,7 @@ MonoBehaviour:
   _filler: {fileID: 8058816631621001185}
   _cursorEndScale: 0.25
   _cursorEndRotationZ: -360
+  _completeReverseDuration: 0.15
 --- !u!1 &6679852152257143602
 GameObject:
   m_ObjectHideFlags: 0
@@ -102616,11 +102617,10 @@ GameObject:
   - component: {fileID: 6662487614207735697}
   - component: {fileID: 3314859547282992595}
   - component: {fileID: 8598146769982588842}
-  - component: {fileID: 301394111270896379}
+  - component: {fileID: 4022920064708262378}
   - component: {fileID: 722470206798605678}
   - component: {fileID: 3996572567529493532}
   - component: {fileID: 8162052187886116771}
-  - component: {fileID: 5088739723981570521}
   m_Layer: 12
   m_Name: Corruption
   m_TagString: Untagged
@@ -102703,8 +102703,8 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &301394111270896379
-BoxCollider:
+--- !u!136 &4022920064708262378
+CapsuleCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -102721,9 +102721,11 @@ BoxCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 4.068115, y: 5.1040173, z: 4.1989746}
-  m_Center: {x: 0, y: 0, z: 0}
+  serializedVersion: 2
+  m_Radius: 2.0155077
+  m_Height: 4.8998566
+  m_Direction: 1
+  m_Center: {x: 0.00002926588, y: 2.216226, z: 0}
 --- !u!114 &722470206798605678
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -102859,80 +102861,6 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!114 &5088739723981570521
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8532808889944897617}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 90fc93e9b2e819443b460264d125cb72, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ShaderPropertyOverrides
-  _materialSets:
-  - materialIndex: 0
-    overrides:
-    - name: _MainTex
-      type: 4
-      enabled: 1
-      floatValue: 0
-      colorValue: {r: 0, g: 0, b: 0, a: 0}
-      vectorValue: {x: 0, y: 0, z: 0, w: 0}
-      textureValue: {fileID: 2800000, guid: 43b8b8cd0b6bb4747b1ccc3b7fd57437, type: 3}
-      intValue: 0
-    - name: _EmissiveTex
-      type: 4
-      enabled: 1
-      floatValue: 0
-      colorValue: {r: 0, g: 0, b: 0, a: 0}
-      vectorValue: {x: 0, y: 0, z: 0, w: 0}
-      textureValue: {fileID: 2800000, guid: acade24668586404dbfb27b253fcb776, type: 3}
-      intValue: 0
-    - name: _DefaultColor
-      type: 2
-      enabled: 1
-      floatValue: 0
-      colorValue: {r: 0.3843137, g: 0.7647059, b: 0.8392157, a: 1}
-      vectorValue: {x: 0, y: 0, z: 0, w: 0}
-      textureValue: {fileID: 2800000, guid: acade24668586404dbfb27b253fcb776, type: 3}
-      intValue: 0
-    - name: _IdleColor
-      type: 2
-      enabled: 1
-      floatValue: 0
-      colorValue: {r: 0.1655853, g: 1.131388, b: 1.976675, a: 1}
-      vectorValue: {x: 0, y: 0, z: 0, w: 0}
-      textureValue: {fileID: 2800000, guid: acade24668586404dbfb27b253fcb776, type: 3}
-      intValue: 0
-    - name: _GlitchedColor
-      type: 2
-      enabled: 1
-      floatValue: 0
-      colorValue: {r: 1.4114394, g: 0, b: 1.7735846, a: 1}
-      vectorValue: {x: 0, y: 0, z: 0, w: 0}
-      textureValue: {fileID: 2800000, guid: acade24668586404dbfb27b253fcb776, type: 3}
-      intValue: 0
-    - name: _IsInitialized
-      type: 0
-      enabled: 1
-      floatValue: 1
-      colorValue: {r: 1.4114394, g: 0, b: 1.7735846, a: 1}
-      vectorValue: {x: 0, y: 0, z: 0, w: 0}
-      textureValue: {fileID: 2800000, guid: acade24668586404dbfb27b253fcb776, type: 3}
-      intValue: 0
-    - name: _GlitchAmount
-      type: 1
-      enabled: 1
-      floatValue: 1
-      colorValue: {r: 1.4114394, g: 0, b: 1.7735846, a: 1}
-      vectorValue: {x: 0, y: 0, z: 0, w: 0}
-      textureValue: {fileID: 2800000, guid: acade24668586404dbfb27b253fcb776, type: 3}
-      intValue: 0
-  _materialIndex: -1
-  _overrides: []
-  _decalSourceMaterial: {fileID: 0}
 --- !u!1 &8679482063237815698
 GameObject:
   m_ObjectHideFlags: 0
