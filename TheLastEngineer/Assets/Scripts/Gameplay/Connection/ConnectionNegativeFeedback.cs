@@ -11,32 +11,24 @@ public class ConnectionNegativeFeedback : MonoBehaviour
     private void Awake()
     {
         if (_connection == null) _connection = GetComponentInParent<Connection>();
-        _connection.OnNodeConnected += playPS;
-        
+        _connection.OnIncorrectConnectionChanged += SetErrorActive;
+
         _errorPS = new List<ParticleSystem>(GetComponentsInChildren<ParticleSystem>());
     }
 
     private void OnDestroy()
     {
         if (_connection != null)
-            _connection.OnNodeConnected -= playPS;
+            _connection.OnIncorrectConnectionChanged -= SetErrorActive;
     }
 
-    void playPS(GlitchState nodeType, bool connected)
+    // Las particulas loopean (override en el prefab) mientras el nodo incorrecto siga conectado.
+    private void SetErrorActive(bool active)
     {
-        if(connected && nodeType != _connection.RequiredLevel)
+        foreach (var ps in _errorPS)
         {
-            foreach (var ps in _errorPS)
-            {
-                ps.Play();
-            }
-        }
-        else
-        {
-            foreach (var ps in _errorPS)
-            {
-                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            }
+            if (active) ps.Play();
+            else ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
     }
 }
