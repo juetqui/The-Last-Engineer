@@ -34,17 +34,27 @@ public class Connection : MonoBehaviour, IInteractable, IConnectable, IProximity
     // para sincronizarse sin depender del orden de ejecucion.
     private bool _isCorrectlyConnected = false;
 
+    // Tambien anunciado, no calculado: un nodo pre-asignado ya esta en _recievedNode antes de que
+    // Connection.Start lo evalue, y "hay nodo y no es correcto" lo daria por incorrecto a quien
+    // consulte en un Start anterior (el titileo arrancaba en connections con el nodo correcto).
+    private bool _isIncorrectlyConnected = false;
+
     public GlitchState RequiredLevel {  get { return _requiredLevel; } }
     public GlitchState RequiredState => _requiredLevel;
     public bool StartsConnected { get; private set; }
     public bool IsConnected => _recievedNode != null;
     public bool IsCorrectlyConnected => _isCorrectlyConnected;
+    public bool IsIncorrectlyConnected => _isIncorrectlyConnected;
     public bool IsActive => _isCorrectlyConnected;
 
     public Action OnInitialized;
     public Action<GlitchState, bool> OnNodeConnected;
     public Action<bool> OnAvailableToConnect;
     public event Action<bool> OnActivationChanged;
+
+    // Aparte de OnNodeConnected: sus suscriptores leen "true" como conexion correcta.
+    // Llega en pares true (se conecto un nodo de otro nivel) / false (se lo saco).
+    public event Action<bool> OnIncorrectConnectionChanged;
 
     private void Start()
     {
@@ -89,6 +99,7 @@ public class Connection : MonoBehaviour, IInteractable, IConnectable, IProximity
         if (_recievedNode.Level == _requiredLevel)
         {
             _isCorrectlyConnected = true;
+            _isIncorrectlyConnected = false;
             OnNodeConnected?.Invoke(node.Level, true);
             OnActivationChanged?.Invoke(true);
             _renderer.material.SetColor("_EmissiveColor", _emissionCorrect);
@@ -96,18 +107,22 @@ public class Connection : MonoBehaviour, IInteractable, IConnectable, IProximity
         }
         else
         {
+            _isCorrectlyConnected = false;
+            _isIncorrectlyConnected = true;
             _renderer.material.SetColor("_EmissiveColor", _emissionIncorrect);
+            OnIncorrectConnectionChanged?.Invoke(true);
         }
-
     }
 
     public void UnsetNode(NodeController node)
     {
         bool wasCorrect = _isCorrectlyConnected;
+        bool wasIncorrect = _isIncorrectlyConnected;
 
         // El estado se limpia antes de avisar para que quien consulte IsConnected /
         // IsCorrectlyConnected desde el callback ya vea la conexion libre.
         _isCorrectlyConnected = false;
+        _isIncorrectlyConnected = false;
         _recievedNode = null;
         _renderer.material.SetColor("_EmissiveColor", _emissionOff);
         //_particleNode.SetActive(true);
@@ -120,6 +135,10 @@ public class Connection : MonoBehaviour, IInteractable, IConnectable, IProximity
         {
             OnNodeConnected?.Invoke(_requiredLevel, false);
             OnActivationChanged?.Invoke(false);
+        }
+        else if (wasIncorrect)
+        {
+            OnIncorrectConnectionChanged?.Invoke(false);
         }
     }
 

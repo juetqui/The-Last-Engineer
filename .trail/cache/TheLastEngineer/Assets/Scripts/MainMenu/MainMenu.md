@@ -1,17 +1,17 @@
 # TheLastEngineer/Assets/Scripts/MainMenu/MainMenu.cs
 
-- MainMenu · class · L8-L183 — public class MainMenu : MonoBehaviour
-- PanelStop · class · L11-L19 — [Serializable]
-- Panel · variable · L17-L17 — public MenuPanel Panel => _panel;
-- CameraPose · variable · L18-L18 — public Transform CameraPose => _cameraPose;
-- Start · method · L39-L56 — void Start()
-- GoToPanel · method · L59-L71 — public void GoToPanel(MenuPanel panel)
-- MoveToPos · method · L73-L76 — public void MoveToPos(Transform newPos)
-- MoveToPosAndFade · method · L78-L92 — public void MoveToPosAndFade(Transform newPos)
-- SetTargetLevel · method · L94-L97 — public void SetTargetLevel(string targetLevel)
-- Quit · method · L99-L102 — public void Quit()
-- OnDestroy · method · L104-L107 — private void OnDestroy()
-- MoveCamera · method · L109-L122 — private void MoveCamera(Transform pose, Action onArrived)
-- ShareEventCamera · method · L126-L144 — private void ShareEventCamera()
-- FindStop · method · L146-L156 — private PanelStop FindStop(MenuPanel panel)
-- FadeTo · method · L158-L182 — private IEnumerator FadeTo(float targetValue, bool loadLevel = false)
+- MainMenu · class · L12-L184 — public class MainMenu : MonoBehaviour
+- PanelStop · class · L15-L23 — [Serializable]
+- Panel · variable · L21-L21 — public MenuPanel Panel => _panel;
+- CameraPose · variable · L22-L22 — public Transform CameraPose => _cameraPose;
+- Start · method · L40-L55 — void Start()
+- GoToPanel · method · L58-L80 — public void GoToPanel(MenuPanel panel)
+- MoveToPosAndFade · method · L83-L96 — public void MoveToPosAndFade(Transform newPos)
+- SetTargetLevel · method · L98-L101 — public void SetTargetLevel(string targetLevel)
+- Quit · method · L103-L106 — public void Quit()
+- OnDestroy · method · L108-L111 — private void OnDestroy()
+- MoveCamera · method · L113-L126 — private void MoveCamera(Transform pose, Action onArrived)
+- OptionsOf · method · L128-L129 — private static OptionsPanel OptionsOf(IMenuPanel page) =>
+- LoadTargetLevel · method · L131-L149 — private void LoadTargetLevel()
+- ShareEventCamera · method · L153-L171 — private void ShareEventCamera()
+- FindStop · method · L173-L183 — private PanelStop FindStop(MenuPanel panel)

@@ -21,6 +21,9 @@ public class ConnectionIndicatorView : MonoBehaviour
     private static readonly int EmissiveColorId = Shader.PropertyToID("_EmissiveColor");
 
     [SerializeField] private Connection _connection;
+
+    [Tooltip("Shared clock for the wrong-node blink. Defaults to the one on the Connection's object.")]
+    [SerializeField] private ConnectionErrorBlink _errorBlink;
     [SerializeField] private Light _light;
     [SerializeField] private Renderer _renderer;
 
@@ -33,6 +36,13 @@ public class ConnectionIndicatorView : MonoBehaviour
 
     [SerializeField] private Ease _tweenType = Ease.InOutQuint;
     [SerializeField] private float _duration = 0.6f;
+
+    [Tooltip("Light color the indicator blinks to while a node of the wrong level is connected.")]
+    [SerializeField] private Color _errorLightColor = Color.red;
+
+    [Tooltip("Emissive color the indicator renderer blinks to while a node of the wrong level is connected.")]
+    [ColorUsage(true, true)]
+    [SerializeField] private Color _errorEmissionColor = new Color(4f, 0f, 0f, 1f);
 
     // One handle only: a state change mid-transition must stop the running tween, never leave two
     // tweens writing the same colors.
@@ -60,12 +70,25 @@ public class ConnectionIndicatorView : MonoBehaviour
         _emissionOn = palette.EmissionFor(_connection.RequiredLevel);
 
         _connection.OnNodeConnected += OnNodeConnected;
+        if (_errorBlink == null) _errorBlink = _connection.GetComponent<ConnectionErrorBlink>();
+
+        if (_errorBlink != null)
+        {
+            _errorBlink.OnBlinkingChanged += OnErrorBlinkingChanged;
+            _errorBlink.OnLevelChanged += ApplyErrorLevel;
+        }
+        else
+        {
+            Debug.LogWarning($"[ConnectionIndicatorView] '{name}' found no ConnectionErrorBlink; a wrong node will not blink.", this);
+        }
+
         ApplyLevel(LevelOff);
     }
 
     private void Start()
     {
-        ApplyState(_connection.IsCorrectlyConnected);
+        if (_connection.IsIncorrectlyConnected) StopForErrorBlink();
+        else ApplyState(_connection.IsCorrectlyConnected);
     }
 
     private void OnDestroy()
@@ -75,12 +98,38 @@ public class ConnectionIndicatorView : MonoBehaviour
         if (_connection != null)
             _connection.OnNodeConnected -= OnNodeConnected;
 
+        if (_errorBlink != null)
+        {
+            _errorBlink.OnBlinkingChanged -= OnErrorBlinkingChanged;
+            _errorBlink.OnLevelChanged -= ApplyErrorLevel;
+        }
+
         // Renderer.material made a per-instance copy; Unity does not free it with the renderer.
         if (_material != null)
             Destroy(_material);
     }
 
     private void OnNodeConnected(GlitchState _, bool correctlyConnected) => ApplyState(correctlyConnected);
+
+    private void OnErrorBlinkingChanged(bool blinking)
+    {
+        if (blinking) StopForErrorBlink();
+        else ApplyState(_connection.IsCorrectlyConnected);
+    }
+
+    // The shared clock paints from here on (ApplyErrorLevel), so the waiting pulse must not run.
+    private void StopForErrorBlink()
+    {
+        _tween.Stop();
+        ApplyLevel(LevelOff);
+    }
+
+    // Light and emissive renderer, from their "off" colors to red, at the shared clock's level.
+    private void ApplyErrorLevel(float level)
+    {
+        _light.color = Color.Lerp(_lightOff, _errorLightColor, level);
+        _material.SetColor(EmissiveColorId, Color.Lerp(_emissionOff, _errorEmissionColor, level));
+    }
 
     // Idempotent: applying it twice (event + Start) only restarts the ramp towards the same target.
     private void ApplyState(bool keepOn)
@@ -98,7 +147,7 @@ public class ConnectionIndicatorView : MonoBehaviour
             cycles: -1, cycleMode: CycleMode.Yoyo);
     }
 
-    // The only place that writes the light and the emission.
+    // The only place that writes the light and the emission, besides the error blink.
     private void ApplyLevel(float level)
     {
         _level = level;
