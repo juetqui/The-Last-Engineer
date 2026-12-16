@@ -54,7 +54,7 @@ public class PlayerInteractionDetector : MonoBehaviour
 
     private static readonly System.Predicate<Collider> IsMissing = coll => coll == null;
 
-    // El jugador tiene dos detectores (esfera chica y grande) escribiendo en el mismo handler.
+    // El jugador tiene un detector por categoría (InteractionRange) escribiendo en el mismo handler.
     // Cada uno acepta solo su categoría: si los dos ficharan el mismo interactuable, la baja de uno
     // lo sacaría de la lista aunque el otro todavía lo considere dentro.
     [Tooltip("Categoría de interactuables que registra esta esfera (IInteractable.Range).")]
@@ -143,6 +143,9 @@ public class PlayerInteractionDetector : MonoBehaviour
 
             if (IsDestroyed(interactable))
             {
+                // Destruir un collider no emite OnTriggerExit: sin esta baja la lista se queda con la
+                // referencia muerta y GetInteractable revienta al leer su Transform.
+                _handler.Remove(interactable);
                 _dropped.Add(interactable);
                 continue;
             }
