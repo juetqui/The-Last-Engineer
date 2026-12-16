@@ -12,7 +12,7 @@ using UnityEngine;
 [RequireComponent(typeof(Renderer))]
 public class StationScannerEffect : MonoBehaviour
 {
-    private static readonly int ColorId = Shader.PropertyToID("_Color");
+    private static readonly int ColorId = Shader.PropertyToID("_EmissiveColor");
 
     [Header("Color (to the blink color while targeted, back on arrival)")]
     [SerializeField, Min(0f)] private float _colorDuration = 0.5f;

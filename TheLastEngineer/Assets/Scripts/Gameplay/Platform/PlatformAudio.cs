@@ -56,6 +56,11 @@ public class PlatformAudio : MonoBehaviour
     [SerializeField] private AudioClip _landingClip;
     [SerializeField, Range(0f, 1f)] private float _landingVolume = 0.8f;
 
+    // Not read yet: kept to gate future per-platform diagnostics.
+    [Header("Debug")]
+    [Tooltip("Reserved for testing a single platform. It does nothing until a diagnostic uses it.")]
+    [SerializeField] private bool _debug = false;
+
     private AudioSource _source;
     private AudioLowPassFilter _lowPass;
     private HumState _state = HumState.Silent;

@@ -8,6 +8,9 @@ public class EmissiveListener : MonoBehaviour
 {
     private static readonly int EmissiveColorId = Shader.PropertyToID("_EmissiveColor");
 
+    [Tooltip("Takes the connection from the PlatformController above this object instead of the one assigned here.")]
+    [SerializeField] private bool _isPlatformChildren = false;
+
     [SerializeField] private Connection _connection;
     
     [ColorUsageAttribute(true, true)]
@@ -27,6 +30,9 @@ public class EmissiveListener : MonoBehaviour
 
     void Awake()
     {
+        if (_isPlatformChildren)
+            InheritPlatformConnection();
+
         _material = GetComponent<Renderer>().material;
         CheckConnectedNode(GlitchState.Clean, false);
 
@@ -35,6 +41,19 @@ public class EmissiveListener : MonoBehaviour
             _enabledColor = GlitchPalette.Default.ColorFor(_connection.RequiredLevel);
             _connection.OnInitialized += Initialize;
         }
+    }
+
+    private void InheritPlatformConnection()
+    {
+        PlatformController platform = GetComponentInParent<PlatformController>();
+
+        if (platform == null)
+        {
+            Debug.LogWarning($"{nameof(EmissiveListener)} on '{name}' is marked as a platform child but has no {nameof(PlatformController)} above it; keeping its own connection.", this);
+            return;
+        }
+
+        _connection = platform.Connection;
     }
 
     private void Initialize()
