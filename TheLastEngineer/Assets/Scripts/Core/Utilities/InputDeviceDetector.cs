@@ -20,6 +20,9 @@ public class InputDeviceDetector : ScriptableObject
     [SerializeField] private DeviceType _currentDevice = DeviceType.Unknown;
     public DeviceType CurrentDevice => _currentDevice;
 
+    /// <summary>True while the last input came from a gamepad; one that is only plugged in doesn't count.</summary>
+    public bool IsGamepadInUse { get; private set; }
+
     private bool _isInitialized;
     private InputAction _anyKeyAction;
     private InputAction _anyGamepadAction;
@@ -33,6 +36,7 @@ public class InputDeviceDetector : ScriptableObject
         // Play en el editor, y DetectCurrentDevice() hace early-return si el device
         // no es Unknown. Sin este reset, la 2da sesion de Play nunca vuelve a detectar.
         _currentDevice = DeviceType.Unknown;
+        IsGamepadInUse = false;
 
         // Crear acciones para detectar ANY input
         _anyKeyAction = new InputAction(
@@ -67,6 +71,9 @@ public class InputDeviceDetector : ScriptableObject
         // Eventos de conexión/desconexión
         InputSystem.onDeviceChange += OnDeviceChange;
 
+        // It outlives scenes, so the device in use isn't forgotten on each load; also raised on leaving Play Mode.
+        Application.quitting += Dispose;
+
         DetectCurrentDevice();
         
         // Debug.Log("InputDeviceDetector initialized");
@@ -84,6 +91,7 @@ public class InputDeviceDetector : ScriptableObject
         _anyGamepadAction?.Dispose();
 
         InputSystem.onDeviceChange -= OnDeviceChange;
+        Application.quitting -= Dispose;
 
         // Limpiar suscriptores para evitar fugas / dobles callbacks entre sesiones
         // de Play en el editor (el SO y sus delegados sobreviven al stop de Play).
@@ -107,6 +115,7 @@ public class InputDeviceDetector : ScriptableObject
             if (context.control.EvaluateMagnitude() < MouseMoveThreshold) return;
         }
 
+        IsGamepadInUse = false;
         SetDevice(DeviceType.KeyboardMouse);
     }
 
@@ -117,6 +126,8 @@ public class InputDeviceDetector : ScriptableObject
         // devuelve una magnitud normalizada tanto para sticks (Vector2) como botones.
         const float ActuationThreshold = 0.5f;
         if (context.control.EvaluateMagnitude() < ActuationThreshold) return;
+
+        IsGamepadInUse = true;
 
         // Detectar qué tipo de gamepad generó el input usando el nombre del tipo
         var device = context.control.device;
