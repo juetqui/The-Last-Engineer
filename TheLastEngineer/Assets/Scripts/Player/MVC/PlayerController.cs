@@ -25,6 +25,8 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     [SerializeField] private PlayerInteractionDetector _interactionDetector;
     [Tooltip("Esfera chica (Range = Near): el resto de los interactuables.")]
     [SerializeField] private PlayerInteractionDetector _nearInteractionDetector;
+    [Tooltip("Esfera de teleports (Range = Teleport): solo PlatformTeleport.")]
+    [SerializeField] private PlayerInteractionDetector _teleportInteractionDetector;
     
     [Header("Debug")]
     [SerializeField] private bool debug = false;
@@ -129,13 +131,19 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
             _interactionDetector.Initialize(_interactableHandler, this, _obstruction,
                 _playerData.interactionRadius, _playerData.losCheckInterval, _playerData.losDebounceTime);
 
-        // Mismo handler para los dos: cada detector filtra por IInteractable.Range, así que nunca
+        // Mismo handler para todos: cada detector filtra por IInteractable.Range, así que nunca
         // fichan el mismo interactuable.
         if (_nearInteractionDetector != null)
             _nearInteractionDetector.Initialize(_interactableHandler, this, _obstruction,
                 _playerData.closeInteractionRadius, _playerData.losCheckInterval, _playerData.losDebounceTime);
         else
-            Debug.LogWarning("PlayerController: falta asignar _nearInteractionDetector; nodos, teleports y conexiones no se van a detectar.", this);
+            Debug.LogWarning("PlayerController: falta asignar _nearInteractionDetector; nodos y conexiones no se van a detectar.", this);
+
+        if (_teleportInteractionDetector != null)
+            _teleportInteractionDetector.Initialize(_interactableHandler, this, _obstruction,
+                _playerData.TeleportInteractionRadius, _playerData.losCheckInterval, _playerData.losDebounceTime);
+        else
+            Debug.LogWarning("PlayerController: falta asignar _teleportInteractionDetector; los teleports no se van a detectar.", this);
 
         _model = new PlayerModel(CC, transform, _playerData, _collider);
         View = new PlayerView(gameObject, _renderer, _walkPS, _orbitPS, _animator, _walkSource, _fxSource, _playerData, _defaultPS, _corruptedPS, _teleportPS);
@@ -403,6 +411,9 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
         if (_interactionDetector != null && _interactionDetector.Accepts(interactable))
             return _interactionDetector;
 
+        if (_teleportInteractionDetector != null && _teleportInteractionDetector.Accepts(interactable))
+            return _teleportInteractionDetector;
+
         return null;
     }
 
@@ -660,6 +671,7 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
         // siga dentro del radio al reaparecer no vuelve a entrar a la lista nunca.
         if (_interactionDetector != null) _interactionDetector.ResetTracking();
         if (_nearInteractionDetector != null) _nearInteractionDetector.ResetTracking();
+        if (_teleportInteractionDetector != null) _teleportInteractionDetector.ResetTracking();
 
         if (cause == CauseOfDeath.Laser)
             View.DeathSound();

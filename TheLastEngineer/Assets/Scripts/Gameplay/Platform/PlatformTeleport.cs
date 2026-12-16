@@ -6,6 +6,7 @@ public class PlatformTeleport : MonoBehaviour, IInteractable, IProximityListener
     public InteractablePriority Priority => InteractablePriority.MaxPriority;
     public Transform Transform => transform;
     public bool RequiresHoldInteraction => false;
+    public InteractionRange Range => InteractionRange.Teleport;
 
     [SerializeField] private PlatformTeleport _targetPlatform;
     [SerializeField] private ParticleSystem _entrada;
