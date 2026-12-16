@@ -98,13 +98,18 @@ public class UpdatePosToTarget : MonoBehaviour
         }
         else
         {
-            if (value) player.OnInteractableDetected += SetTarget;
-            else player.OnInteractableDetected -= SetTarget;
+            if (value) player.OnInteractableDetected += SetInteractableTarget;
+            else player.OnInteractableDetected -= SetInteractableTarget;
         }
     }
 
     // Through UnityEngine.Object so a destroyed target turns into a real null.
     private void SetSwapTarget(IGlitchSwapTarget target) => SetTarget(target as Object != null ? target : null);
+
+    // An interactable without a prompt counts as no target: otherwise the panel would open empty. It
+    // can still be interacted with, since that goes through PlayerController and not through the HUD.
+    private void SetInteractableTarget(IInteractable interactable)
+        => SetTarget(InteractionPromptText.TryGet(interactable, out _) ? interactable : null);
 
     // OnInteractableDetected se dispara todos los frames: el guard de cambio hace que los hijos
     // reciban OnTargetChanged solo cuando el objetivo realmente cambia.

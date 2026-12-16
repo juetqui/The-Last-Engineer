@@ -101,39 +101,16 @@ public class UIActionController : MonoBehaviour
     #region -----INTERACTABLE-----
     private void OnInteractableDetected(IInteractable interactable)
     {
-        if (interactable == null)
-        {
-            SetUpUI(inputBtn, inputText, false);
-            return;
-        }
+        var hasPrompt = InteractionPromptText.TryGet(interactable, out var text);
 
-        SetUpText(interactable);
-        SetUpUI(inputBtn, inputText, true);
+        if (hasPrompt) SetUpText(text);
+
+        SetUpUI(inputBtn, inputText, hasPrompt);
     }
 
-    private void SetUpText(IInteractable interactable)
+    private void SetUpText(string text)
     {
-        if (interactable is Connection)
-        {
-            inputText.text = "Put";
-        }
-        else if (interactable is NodeController)
-        {
-            // "Grab" y no "Take": Take es ahora la acción de sacarle glitch a un objeto.
-            inputText.text = "Grab";
-        }
-        else if (interactable is Inspectionable)
-        {
-            inputText.text = "Fix Reactor";
-        }
-        else if (interactable is PlatformTeleport)
-        {
-            inputText.text = "Teleport";
-        }
-        else
-        {
-            inputText.text = "Caso no contemplado";
-        }
+        inputText.text = text;
 
         if (_promptIcon != null) _promptIcon.SetAction(PromptAction.Interact);
     }
