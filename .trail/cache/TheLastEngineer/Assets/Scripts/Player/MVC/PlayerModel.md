@@ -1,6 +1,6 @@
 # TheLastEngineer/Assets/Scripts/Player/MVC/PlayerModel.cs
 
-- PlayerModel · class · L6-L277 — public class PlayerModel
+- PlayerModel · class · L6-L288 — public class PlayerModel
 - IsDashing · variable · L36-L36 — public bool IsDashing { get { return _isDashing; } }
 - IsGroundedWithCoyoteTime · variable · L39-L39 — public bool IsGroundedWithCoyoteTime => _cc.isGrounded || _coyoteTimeCounter > 0f;
 - CanDash · variable · L40-L40 — public bool CanDash { get { return _canDash; } }
@@ -18,11 +18,11 @@
 - OnPlatformMoving · method · L195-L198 — public void OnPlatformMoving(Vector3 displacementPerFrame)
 - CanDashWithCoyoteTime · method · L200-L203 — public bool CanDashWithCoyoteTime()
 - SetPos · method · L205-L211 — public void SetPos(Vector3 newPos)
-- SetRespawnPos · method · L213-L219 — public void SetRespawnPos(Vector3 respawnPos)
-- RotatePlayer · method · L221-L225 — public void RotatePlayer(Vector3 rotDir)
-- SetGravity · method · L227-L230 — public void SetGravity(bool setGravity)
-- SetCinematicMovement · method · L232-L236 — public void SetCinematicMovement(Vector3 direction)
-- ClearCinematicMovement · method · L238-L242 — public void ClearCinematicMovement()
-- IsInCinematicMode · method · L244-L247 — public bool IsInCinematicMode()
-- Dash · method · L249-L269 — public IEnumerator Dash(Vector3 dashDir)
-- DashCD · method · L271-L276 — public IEnumerator DashCD()
+- SetRespawnPos · method · L215-L229 — public void SetRespawnPos(Vector3 respawnPos)
+- RotatePlayer · method · L231-L235 — public void RotatePlayer(Vector3 rotDir)
+- SetGravity · method · L237-L240 — public void SetGravity(bool setGravity)
+- SetCinematicMovement · method · L242-L246 — public void SetCinematicMovement(Vector3 direction)
+- ClearCinematicMovement · method · L248-L252 — public void ClearCinematicMovement()
+- IsInCinematicMode · method · L254-L257 — public bool IsInCinematicMode()
+- Dash · method · L259-L280 — public IEnumerator Dash(Vector3 dashDir)
+- DashCD · method · L282-L287 — public IEnumerator DashCD()
