@@ -32,12 +32,14 @@ public class UIButtonsManager : MonoBehaviour
 
     private void Start()
     {
-        var canvasButtons = GetComponentsInChildren<Button>(true);
+        var controls = GetComponentsInChildren<Selectable>(true);
 
-        foreach (var b in canvasButtons)
+        foreach (var control in controls)
         {
-            if (b.gameObject.GetComponent<DirectionalButtonListener>() == null)
-                b.gameObject.AddComponent<DirectionalButtonListener>();
+            if (control is not (Button or Slider)) continue;
+
+            if (control.gameObject.GetComponent<DirectionalButtonListener>() == null)
+                control.gameObject.AddComponent<DirectionalButtonListener>();
         }
     }
 

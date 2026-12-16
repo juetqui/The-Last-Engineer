@@ -12,6 +12,9 @@ public class DirectionalButtonListener : MonoBehaviour, ISelectHandler, IPointer
     
     public void OnPointerEnter(PointerEventData eventData)
     {
+        // A dragged slider keeps the selection while the cursor passes over other controls.
+        if (eventData.dragging) return;
+
         CalculateDir();
     }
 
@@ -27,7 +30,9 @@ public class DirectionalButtonListener : MonoBehaviour, ISelectHandler, IPointer
     
     private void CalculateDir()
     {
-        int index = transform.GetSiblingIndex();
+        // A slider is placed in the panel by its row, not by its own position inside the row.
+        Transform placed = TryGetComponent(out OptionsSlider slider) ? slider.Row : transform;
+        int index = placed.GetSiblingIndex();
 
         if (lastSelectedIndex == -1 || lastSelectedIndex == index)
         {

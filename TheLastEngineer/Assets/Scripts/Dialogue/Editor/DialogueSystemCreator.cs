@@ -2,6 +2,7 @@ using DialogueSystem;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Audio;
 using UnityEngine.UI;
 
 /// <summary>
@@ -12,6 +13,8 @@ public static class DialogueSystemCreator
 {
     private const string MenuPath = "GameObject/Dialogue/Dialogue System (Manager + UI)";
     private const int MenuPriority = 10;
+    private const string MixerPath = "Assets/AudioMixer.mixer";
+    private const string SfxGroupName = "SFX";
 
     private static readonly Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
     private const float ScalerMatch = 0.5f;
@@ -30,6 +33,17 @@ public static class DialogueSystemCreator
     private const float IndicatorSize = 18f;
     private const float IndicatorMargin = 18f;
     private const float IndicatorRotation = 45f;
+
+    // Without a mixer group the options menu can't control the volume.
+    private static AudioMixerGroup FindSfxGroup()
+    {
+        AudioMixer mixer = AssetDatabase.LoadAssetAtPath<AudioMixer>(MixerPath);
+        AudioMixerGroup[] groups = mixer != null ? mixer.FindMatchingGroups(SfxGroupName) : null;
+        if (groups != null && groups.Length > 0) return groups[0];
+
+        Debug.LogWarning($"{nameof(DialogueSystemCreator)}: no '{SfxGroupName}' group in '{MixerPath}'; assign the typing AudioSource's output by hand.");
+        return null;
+    }
 
     [MenuItem(MenuPath, false, MenuPriority)]
     private static void Create(MenuCommand command)
@@ -51,6 +65,7 @@ public static class DialogueSystemCreator
         AudioSource audioSource = canvasGo.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f;
+        audioSource.outputAudioMixerGroup = FindSfxGroup();
         DialogueUI ui = canvasGo.AddComponent<DialogueUI>();
 
         // Panel
