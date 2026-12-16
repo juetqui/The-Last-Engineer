@@ -154,7 +154,6 @@ namespace DialogueSystem
             while (true)
             {
                 bool playedSoundThisFrame = false;
-                print("a");
                 // Puede revelar varios caracteres en un frame si la velocidad supera el framerate.
                 while (visible < total && timer >= nextDelay)
                 {

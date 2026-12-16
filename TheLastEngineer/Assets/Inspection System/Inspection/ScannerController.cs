@@ -1,5 +1,7 @@
 using System;
+using PrimeTween;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class ScannerController : MonoBehaviour
 {
@@ -7,12 +9,13 @@ public class ScannerController : MonoBehaviour
 
     [SerializeField] private float _startScale = 0.1f;
     [SerializeField] private float _targetScale = 6f;
-    [SerializeField] private float _targetTime = 1f;
+    [FormerlySerializedAs("_targetTime")]
+    [SerializeField] private float _easeTime = 1f;
+    [SerializeField] private Ease _easeType = Ease.Linear;
 
     private CorruptionGenerator _corruptionGenerator = default;
 
-    private float _timer = 0f;
-    private bool _scan = false;
+    private Tween _scanTween = default;
 
     public Action OnScanFinished = delegate { };
 
@@ -32,9 +35,9 @@ public class ScannerController : MonoBehaviour
         InspectorController.Instance.OnTargetEnabled += ListenToTarget;
     }
 
-    private void Update()
+    private void OnDestroy()
     {
-        if (_scan) StartScanning();
+        _scanTween.Stop();
     }
 
     private void ListenToTarget(UIInspectionable inspectionable)
@@ -47,7 +50,7 @@ public class ScannerController : MonoBehaviour
     {
         if (corruptionGenerator != _corruptionGenerator) return;
 
-        InspectionSystem.Instance.OnResetRot += SetUpScanning;
+        InspectionSystem.Instance.OnResetRot += StartScanning;
         GamepadCursor.Instance.CenterCursor();
         InspectionSystem.Instance.ResetRot();
 
@@ -55,25 +58,18 @@ public class ScannerController : MonoBehaviour
         _corruptionGenerator = null;
     }
 
-    private void SetUpScanning()
-    {
-        _scan = true;
-    }
-
     private void StartScanning()
     {
-        _timer += Time.deltaTime;
+        // Unsubscribed up front: a manual rotation reset during the scan must not restart it.
+        InspectionSystem.Instance.OnResetRot -= StartScanning;
 
-        var newScale = Vector3.one * (_targetScale * _timer);
+        _scanTween.Stop();
+        _scanTween = Tween.Scale(transform, Vector3.one * _startScale, Vector3.one * _targetScale, _easeTime, _easeType)
+            .OnComplete(this, scanner => scanner.FinishScanning());
+    }
 
-        transform.localScale = newScale;
-
-        // Si no funciona correctamente invertir el if a >= y anidar la logica siguiente.
-        if (_timer < _targetTime) return;
-
-        InspectionSystem.Instance.OnResetRot -= SetUpScanning;
-
-        _scan = false;
+    private void FinishScanning()
+    {
         transform.localScale = Vector3.one * _startScale;
         OnScanFinished?.Invoke();
     }
