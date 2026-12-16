@@ -210,9 +210,19 @@ public class PlayerModel
         _cc.enabled = wasEnabled;
     }
 
+    // Also cancels any motion left from before the death (dash, platform teleport, fall speed), which
+    // would move the player away from the checkpoint.
     public void SetRespawnPos(Vector3 respawnPos)
     {
-        bool wasEnabled = _cc.enabled;
+        // A platform teleport turns the controller off until its tween ends, and it is cancelled here.
+        bool wasEnabled = _cc.enabled || _isTeleporting;
+
+        StopTweens();
+        _isTeleporting = false;
+        _isDashing = false;
+        _velocity = Vector3.zero;
+        _platformDisplacement.Consume();
+
         _cc.enabled = false;
         _transform.position = respawnPos;
         _cc.enabled = wasEnabled;
@@ -259,7 +269,8 @@ public class PlayerModel
 
         float dashSpeed = _dashSpeed;
 
-        while (Time.time < dashTimer + _dashDuration)
+        // A respawn clears _isDashing to cut the dash short.
+        while (_isDashing && Time.time < dashTimer + _dashDuration)
         {
             _cc.Move(dashDir.normalized * dashSpeed * Time.deltaTime);
             yield return null;
