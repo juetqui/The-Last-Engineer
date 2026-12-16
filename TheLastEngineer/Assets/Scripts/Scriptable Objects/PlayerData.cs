@@ -43,6 +43,12 @@ public class PlayerData : ScriptableObject
     public float CameraHoldReleaseThreshold => _cameraHoldReleaseThreshold;
     public float CameraHoldRetargetAngle => _cameraHoldRetargetAngle;
 
+    [Header("Teleport")]
+    [Tooltip("Segundos que el jugador sigue sin controles después de reaparecer por completo en la plataforma destino. La pausa y la cámara no se bloquean.")]
+    [SerializeField, Min(0f)] private float _teleportControlDelay = 0.25f;
+
+    public float TeleportControlDelay => _teleportControlDelay;
+
     [Header("Interaction")]
     [Tooltip("Radio de la esfera grande: solo registra Glitcheable e Intangible (InteractionRange.Far).")]
     public float interactionRadius = 2.5f;
