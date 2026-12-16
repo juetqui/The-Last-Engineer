@@ -40,7 +40,9 @@ public class InputManager : MonoBehaviour
     [HideInInspector] public InputAction cancelInput = default;
     #endregion
 
-    private Gamepad _gamepad = default;
+    // The device whose motors were last started; null while nothing vibrates.
+    private Gamepad _rumblingGamepad = default;
+    private Coroutine _rumbleRoutine = default;
 
     private ActionMaps _lastActionMap = default;
     private ActionMaps _currentActionMap = default;
@@ -81,8 +83,8 @@ public class InputManager : MonoBehaviour
         }
 
         // Motor speeds live on the device, not in the scene: without this a rumble running when the
-        // scene unloads or Play Mode stops keeps going. Unconditional, because StopRumble bails out
-        // once PlayerInput has already lost its control scheme during teardown.
+        // scene unloads or Play Mode stops keeps going. Covers every device, including a rumble
+        // started after OnDisable while the scene tears down.
         InputSystem.ResetHaptics();
     }
 
@@ -120,6 +122,8 @@ public class InputManager : MonoBehaviour
     {
         OnInputsDisabled?.Invoke();
         playerInputs.Player.Disable();
+        // Disabling the object kills the coroutine that would end a pulse.
+        StopRumble();
     }
 
     private void Start()
@@ -195,51 +199,71 @@ public class InputManager : MonoBehaviour
     public void SetControlScheme(string scheme)
     {
         playerInputs.bindingMask = InputBinding.MaskByGroup(scheme);
+
+        // Rumble is ignored outside the gamepad scheme, so nothing would refresh or fade a running one.
+        if (scheme != GamepadCursor.GamepadScheme) StopRumble();
     }
 
-    private bool IsUsingGamepad()
-    {
-        _gamepad = Gamepad.current;
-        
-        bool hasGamepadScheme = playerInput.currentControlScheme == "Gamepad";
-        bool hasGamepad = _gamepad != null;
-
-        return hasGamepadScheme && hasGamepad;
-    }
-
+    /// <summary>Vibrates for a fixed time, also while the game is paused. Replaces any running rumble.</summary>
     public void RumblePulse(float lowFrequency, float highFrequency, float duration)
     {
-        if (!IsUsingGamepad()) return;
-            
-        _gamepad.SetMotorSpeeds(lowFrequency, highFrequency);
-        StartCoroutine(StopRumble(duration));
+        if (!TrySetRumble(lowFrequency, highFrequency)) return;
+
+        _rumbleRoutine = StartCoroutine(StopRumbleAfter(duration));
     }
 
+    /// <summary>Vibrates until StopRumble: the caller owns the stop. Replaces any running rumble.</summary>
     public void RumblePulse(float lowFrequency, float highFrequency)
     {
-        if (!IsUsingGamepad()) return;
-            
-        _gamepad.SetMotorSpeeds(lowFrequency, highFrequency);
+        TrySetRumble(lowFrequency, highFrequency);
     }
 
+    // Never depends on the control scheme or the current gamepad: either can change while the motors
+    // run, and the device that was left vibrating is the one that must be silenced.
     public void StopRumble()
     {
-        if (!IsUsingGamepad()) return;
+        CancelRumbleTimer();
 
-        _gamepad.SetMotorSpeeds(0f, 0f);
+        if (_rumblingGamepad != null && _rumblingGamepad.added)
+            _rumblingGamepad.SetMotorSpeeds(0f, 0f);
+
+        _rumblingGamepad = null;
     }
 
-    private IEnumerator StopRumble(float duration)
+    private bool TrySetRumble(float lowFrequency, float highFrequency)
+    {
+        Gamepad gamepad = Gamepad.current;
+        if (gamepad == null || playerInput.currentControlScheme != GamepadCursor.GamepadScheme) return false;
+
+        if (_rumblingGamepad != gamepad) StopRumble();
+        else CancelRumbleTimer();
+
+        _rumblingGamepad = gamepad;
+        gamepad.SetMotorSpeeds(lowFrequency, highFrequency);
+        return true;
+    }
+
+    private void CancelRumbleTimer()
+    {
+        if (_rumbleRoutine == null) return;
+
+        StopCoroutine(_rumbleRoutine);
+        _rumbleRoutine = null;
+    }
+
+    private IEnumerator StopRumbleAfter(float duration)
     {
         float currentTime = 0f;
 
         while (currentTime < duration)
         {
-            currentTime += Time.deltaTime;
+            // Unscaled: pausing mid-pulse must not keep the motors on for the whole pause.
+            currentTime += Time.unscaledDeltaTime;
             yield return null;
         }
 
-        _gamepad.SetMotorSpeeds(0f, 0f);
+        _rumbleRoutine = null;
+        StopRumble();
     }
 }
 

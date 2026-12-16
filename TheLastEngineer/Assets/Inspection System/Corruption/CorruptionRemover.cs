@@ -60,6 +60,9 @@ public class CorruptionRemover : MonoBehaviour
 
     private void CheckForCorruptionUI(InputAction.CallbackContext context)
     {
+        // UI/Click also advances dialogues: outside an inspection it must not clean nor rumble.
+        if (GamepadCursor.Instance == null || !GamepadCursor.Instance.IsInspecting) return;
+
         Ray ray = CalculateRay();
 
         if (Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity, _inspectionLayer) && hit.collider.gameObject.TryGetComponent(out Corruption corruption))
