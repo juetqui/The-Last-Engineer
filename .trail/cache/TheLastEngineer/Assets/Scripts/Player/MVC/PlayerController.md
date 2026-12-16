@@ -1,78 +1,79 @@
 # TheLastEngineer/Assets/Scripts/Player/MVC/PlayerController.cs
 
-- PlayerController · class · L6-L727 — public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
-- CC · variable · L29-L29 — public CharacterController CC { get; private set; }
-- View · variable · L54-L54 — public PlayerView View { get; private set; }
-- StateMachine · variable · L55-L55 — public PlayerStateMachine StateMachine { get; private set; }
-- IsDead · variable · L85-L85 — public bool IsDead { get { return _isDead; } }
-- CanMove · variable · L88-L88 — public bool CanMove => _canMove;
-- IsDashing · variable · L89-L89 — public bool IsDashing => _model != null && _model.IsDashing;
-- IsGroundedWithCoyoteTime · variable · L90-L90 — public bool IsGroundedWithCoyoteTime => _model != null && _model.IsGroundedWithCoyoteTime;
-- InputHandler · variable · L91-L91 — public InputHandler InputHandler => _input;
-- TeleportPos · variable · L92-L92 — public Vector3 TeleportPos {  get { return _teleportPos; } }
-- NodeHandler · variable · L93-L93 — public PlayerNodeHandler NodeHandler => _nodeHandler;
-- Data · variable · L94-L94 — public PlayerData Data => _playerData;
-- ActiveFollow · variable · L96-L97 — private FollowController ActiveFollow =>
-- IsIntangible · variable · L101-L101 — public bool IsIntangible => _nodeHandler != null && _nodeHandler.HasNode && _nodeHandler.CurrentLevel == GlitchState.Intangible;
-- IsOwnCollider · method · L105-L105 — public bool IsOwnCollider(Collider coll) => coll != null && (coll == CC || coll == _capsule);
-- Awake · method · L108-L149 — private void Awake()
-- SetVerticalPlatform · method · L150-L153 — public void SetVerticalPlatform(bool bul)
-- Start · method · L154-L186 — private void Start()
-- Update · method · L188-L205 — private void Update()
-- OnDestroy · method · L207-L236 — private void OnDestroy()
-- HookInputs · method · L239-L263 — private void HookInputs(bool enable)
-- OnMove · method · L264-L264 — private void OnMove(Vector2 mv) => _move = _isDead || !_canMove ? Vector2.zero : mv;
-- OnDashPressed · method · L265-L294 — private void OnDashPressed()
-- OnInteractPressed · method · L296-L307 — private void OnInteractPressed()
-- OnInteractCanceled · method · L309-L312 — private void OnInteractCanceled()
-- OnCancelSelect · method · L314-L320 — private void OnCancelSelect()
-- OnDebug · method · L322-L322 — private void OnDebug() => LevelLoader.Instance.PerformDebug();
-- ResolveCameraBasis · method · L326-L339 — private void ResolveCameraBasis(Vector3 input, out Vector3 forward, out Vector3 right)
-- HandleCameraChanged · method · L341-L347 — private void HandleCameraChanged(FollowController previous, FollowController current)
-- GetMovement3D · method · L349-L354 — private Vector3 GetMovement3D()
-- CheckInteractionOutcome · method · L356-L359 — private void CheckInteractionOutcome(Glitcheable g)
-- CheckForWalls · method · L361-L365 — public bool CheckForWalls()
-- PickUpNode · method · L369-L369 — public void PickUpNode(NodeController node) => _nodeHandler.Pick(node);
-- ReleaseNode · method · L370-L370 — public void ReleaseNode() => _nodeHandler.Release();
-- DropNode · method · L371-L371 — public void DropNode() => _nodeHandler.Release(true);
-- GetHoldInteractionTime · method · L372-L372 — public float GetHoldInteractionTime() => _playerData.holdInteractionTime;
-- AddInteractable · method · L373-L373 — public void AddInteractable(IInteractable interactable) => _interactableHandler.Add(interactable);
-- RemoveInteractable · method · L377-L383 — public void RemoveInteractable(IInteractable interactable)
-- RescanInteractable · method · L386-L390 — public void RescanInteractable(IInteractable interactable, Collider coll)
-- DetectorFor · method · L393-L404 — private PlayerInteractionDetector DetectorFor(IInteractable interactable)
-- IsInInteractionRange · method · L407-L408 — public bool IsInInteractionRange(Collider coll)
-- IsInteractableAvailable · method · L413-L414 — public bool IsInteractableAvailable(IInteractable interactable)
-- SetPos · method · L415-L415 — public void SetPos(Vector3 targetPos) => _model.SetPos(targetPos);
-- SetTeleport · method · L416-L416 — public void SetTeleport(Vector3 targetPos) => _teleportPos = targetPos;
-- GetClosestGlitcheable · method · L417-L425 — public void GetClosestGlitcheable()
-- FindTransferTarget · method · L428-L429 — public IGlitchSwapTarget FindTransferTarget(Func<IGlitchSwapTarget, bool> filter)
-- ResolveSwapHudTarget · method · L433-L439 — private IGlitchSwapTarget ResolveSwapHudTarget()
-- CanSwapWithNodeInHand · method · L441-L447 — private bool CanSwapWithNodeInHand(IGlitchSwapTarget target)
-- Dissolving · method · L448-L448 — public void Dissolving(float timer) => OnDissolving?.Invoke(timer);
-- SetCinematicMovement · method · L449-L449 — public void SetCinematicMovement(Vector3 direction) => _model.SetCinematicMovement(direction);
-- ClearCinematicMovement · method · L450-L450 — public void ClearCinematicMovement() => _model.ClearCinematicMovement();
-- IsInCinematicMode · method · L451-L451 — public bool IsInCinematicMode() => _model.IsInCinematicMode();
-- SetCollisions · method · L452-L467 — public void SetCollisions(bool setCollider)
-- StartTeleport · method · L468-L471 — public void StartTeleport()
-- Teleport · method · L472-L483 — public void Teleport()
-- BeginTeleportCamera · method · L487-L504 — public void BeginTeleportCamera()
-- EndTeleportCamera · method · L507-L513 — public void EndTeleportCamera()
-- PlayTeleportPS · method · L514-L514 — public void PlayTeleportPS() => View.TeleportPS();
-- HandleCinematicSetup · method · L518-L527 — private void HandleCinematicSetup(Transform parentObject, LayerMask cinematicLayer, bool storeCCState)
-- HandleCinematicRestore · method · L529-L536 — private void HandleCinematicRestore(LayerMask defaultLayer, bool ccWasEnabled)
-- HandleEnterCinematicState · method · L538-L541 — private void HandleEnterCinematicState()
-- HandleExitCinematicState · method · L543-L546 — private void HandleExitCinematicState()
-- OnPlatformMoving · method · L550-L550 — public void OnPlatformMoving(Vector3 displacement) => _model.OnPlatformMoving(displacement);
-- SetCanMove · method · L551-L551 — public void SetCanMove(bool canMove) => _canMove = canMove;
-- SetDialogueCanMove · method · L557-L569 — public void SetDialogueCanMove(bool canMove)
-- LaserReceived · method · L574-L580 — public void LaserReceived(GlitchState emitterState)
-- LaserNotReceived · method · L582-L582 — public void LaserNotReceived(GlitchState emitterState) { }
-- SetCheckPointPos · method · L586-L590 — public void SetCheckPointPos(Vector3 newPos)
-- SetCheckPoint · method · L595-L601 — public void SetCheckPoint(Vector3 newPos, CinemachineCamera roomCamera, int roomCameraPriority, Vector3 viewDirection)
-- PanCameraToCheckpoint · method · L605-L634 — private IEnumerator PanCameraToCheckpoint()
-- CancelRespawn · method · L638-L644 — private void CancelRespawn()
-- RespawnPlayer · method · L646-L684 — public IEnumerator RespawnPlayer(CauseOfDeath cause)
-- WalkSound · method · L687-L692 — public void WalkSound()
-- OnTriggerEnter · method · L695-L700 — private void OnTriggerEnter(Collider coll)
-- OnDrawGizmos · method · L708-L725 — private void OnDrawGizmos()
-- CauseOfDeath · enum · L728-L733 — public enum CauseOfDeath
+- PlayerController · class · L6-L762 — public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
+- CC · variable · L32-L32 — public CharacterController CC { get; private set; }
+- View · variable · L57-L57 — public PlayerView View { get; private set; }
+- StateMachine · variable · L58-L58 — public PlayerStateMachine StateMachine { get; private set; }
+- IsDead · variable · L88-L88 — public bool IsDead { get { return _isDead; } }
+- CanMove · variable · L91-L91 — public bool CanMove => _canMove;
+- IsDashing · variable · L92-L92 — public bool IsDashing => _model != null && _model.IsDashing;
+- IsGroundedWithCoyoteTime · variable · L93-L93 — public bool IsGroundedWithCoyoteTime => _model != null && _model.IsGroundedWithCoyoteTime;
+- InputHandler · variable · L94-L94 — public InputHandler InputHandler => _input;
+- TeleportPos · variable · L95-L95 — public Vector3 TeleportPos {  get { return _teleportPos; } }
+- NodeHandler · variable · L96-L96 — public PlayerNodeHandler NodeHandler => _nodeHandler;
+- Data · variable · L97-L97 — public PlayerData Data => _playerData;
+- ActiveFollow · variable · L99-L100 — private FollowController ActiveFollow =>
+- IsIntangible · variable · L104-L104 — public bool IsIntangible => _nodeHandler != null && _nodeHandler.HasNode && _nodeHandler.CurrentLevel == GlitchState.Intangible;
+- IsOwnCollider · method · L108-L108 — public bool IsOwnCollider(Collider coll) => coll != null && (coll == CC || coll == _capsule);
+- Awake · method · L111-L152 — private void Awake()
+- SetVerticalPlatform · method · L153-L156 — public void SetVerticalPlatform(bool bul)
+- Start · method · L157-L189 — private void Start()
+- Update · method · L191-L208 — private void Update()
+- OnDestroy · method · L210-L239 — private void OnDestroy()
+- HookInputs · method · L242-L266 — private void HookInputs(bool enable)
+- OnMove · method · L267-L267 — private void OnMove(Vector2 mv) => _move = _isDead || !_canMove ? Vector2.zero : mv;
+- OnDashPressed · method · L268-L297 — private void OnDashPressed()
+- OnInteractPressed · method · L299-L310 — private void OnInteractPressed()
+- OnInteractCanceled · method · L312-L315 — private void OnInteractCanceled()
+- OnCancelSelect · method · L317-L323 — private void OnCancelSelect()
+- OnDebug · method · L325-L325 — private void OnDebug() => LevelLoader.Instance.PerformDebug();
+- ResolveCameraBasis · method · L329-L342 — private void ResolveCameraBasis(Vector3 input, out Vector3 forward, out Vector3 right)
+- HandleCameraChanged · method · L344-L350 — private void HandleCameraChanged(FollowController previous, FollowController current)
+- GetMovement3D · method · L352-L357 — private Vector3 GetMovement3D()
+- CheckInteractionOutcome · method · L359-L362 — private void CheckInteractionOutcome(Glitcheable g)
+- CheckForWalls · method · L364-L368 — public bool CheckForWalls()
+- PickUpNode · method · L372-L372 — public void PickUpNode(NodeController node) => _nodeHandler.Pick(node);
+- ReleaseNode · method · L373-L373 — public void ReleaseNode() => _nodeHandler.Release();
+- DropNode · method · L374-L374 — public void DropNode() => _nodeHandler.Release(true);
+- GetHoldInteractionTime · method · L375-L375 — public float GetHoldInteractionTime() => _playerData.holdInteractionTime;
+- AddInteractable · method · L376-L376 — public void AddInteractable(IInteractable interactable) => _interactableHandler.Add(interactable);
+- RemoveInteractable · method · L380-L386 — public void RemoveInteractable(IInteractable interactable)
+- RescanInteractable · method · L389-L393 — public void RescanInteractable(IInteractable interactable, Collider coll)
+- DetectorFor · method · L396-L407 — private PlayerInteractionDetector DetectorFor(IInteractable interactable)
+- IsInInteractionRange · method · L410-L411 — public bool IsInInteractionRange(Collider coll)
+- IsInteractableAvailable · method · L416-L417 — public bool IsInteractableAvailable(IInteractable interactable)
+- SetPos · method · L418-L418 — public void SetPos(Vector3 targetPos) => _model.SetPos(targetPos);
+- SetTeleport · method · L419-L419 — public void SetTeleport(Vector3 targetPos) => _teleportPos = targetPos;
+- GetClosestGlitcheable · method · L420-L428 — public void GetClosestGlitcheable()
+- FindTransferTarget · method · L431-L432 — public IGlitchSwapTarget FindTransferTarget(Func<IGlitchSwapTarget, bool> filter)
+- ResolveSwapHudTarget · method · L436-L442 — private IGlitchSwapTarget ResolveSwapHudTarget()
+- CanSwapWithNodeInHand · method · L444-L450 — private bool CanSwapWithNodeInHand(IGlitchSwapTarget target)
+- Dissolving · method · L451-L451 — public void Dissolving(float timer) => OnDissolving?.Invoke(timer);
+- SetCinematicMovement · method · L452-L452 — public void SetCinematicMovement(Vector3 direction) => _model.SetCinematicMovement(direction);
+- ClearCinematicMovement · method · L453-L453 — public void ClearCinematicMovement() => _model.ClearCinematicMovement();
+- IsInCinematicMode · method · L454-L454 — public bool IsInCinematicMode() => _model.IsInCinematicMode();
+- SetCollisions · method · L455-L470 — public void SetCollisions(bool setCollider)
+- StartTeleport · method · L471-L474 — public void StartTeleport()
+- Teleport · method · L475-L486 — public void Teleport()
+- BeginTeleportCamera · method · L490-L507 — public void BeginTeleportCamera()
+- EndTeleportCamera · method · L510-L516 — public void EndTeleportCamera()
+- PlayTeleportPS · method · L517-L517 — public void PlayTeleportPS() => View.TeleportPS();
+- HandleCinematicSetup · method · L521-L530 — private void HandleCinematicSetup(Transform parentObject, LayerMask cinematicLayer, bool storeCCState)
+- HandleCinematicRestore · method · L532-L539 — private void HandleCinematicRestore(LayerMask defaultLayer, bool ccWasEnabled)
+- HandleEnterCinematicState · method · L541-L544 — private void HandleEnterCinematicState()
+- HandleExitCinematicState · method · L546-L549 — private void HandleExitCinematicState()
+- OnPlatformMoving · method · L553-L553 — public void OnPlatformMoving(Vector3 displacement) => _model.OnPlatformMoving(displacement);
+- SetCanMove · method · L554-L554 — public void SetCanMove(bool canMove) => _canMove = canMove;
+- SetDialogueCanMove · method · L560-L572 — public void SetDialogueCanMove(bool canMove)
+- LaserReceived · method · L577-L583 — public void LaserReceived(GlitchState emitterState)
+- LaserNotReceived · method · L585-L585 — public void LaserNotReceived(GlitchState emitterState) { }
+- SetCheckPointPos · method · L589-L593 — public void SetCheckPointPos(Vector3 newPos)
+- SetCheckPoint · method · L598-L604 — public void SetCheckPoint(Vector3 newPos, CinemachineCamera roomCamera, int roomCameraPriority, Vector3 viewDirection)
+- PanCameraToCheckpoint · method · L608-L637 — private IEnumerator PanCameraToCheckpoint()
+- CancelRespawn · method · L641-L647 — private void CancelRespawn()
+- RespawnPlayer · method · L651-L703 — public IEnumerator RespawnPlayer(CauseOfDeath cause)
+- WaitUntilReady · method · L707-L719 — private IEnumerator WaitUntilReady(Func<bool> isReady, string awaited)
+- WalkSound · method · L722-L727 — public void WalkSound()
+- OnTriggerEnter · method · L730-L735 — private void OnTriggerEnter(Collider coll)
+- OnDrawGizmos · method · L743-L760 — private void OnDrawGizmos()
+- CauseOfDeath · enum · L763-L768 — public enum CauseOfDeath

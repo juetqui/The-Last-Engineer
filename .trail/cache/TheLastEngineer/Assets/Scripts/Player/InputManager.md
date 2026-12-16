@@ -1,18 +1,22 @@
 # TheLastEngineer/Assets/Scripts/Player/InputManager.cs
 
-- InputManager · class · L6-L196 — public class InputManager : MonoBehaviour
+- InputManager · class · L6-L268 — public class InputManager : MonoBehaviour
 - DeviceDetector · variable · L11-L11 — public InputDeviceDetector DeviceDetector => _deviceDetector;
-- Awake · method · L50-L63 — private void Awake()
-- OnDestroy · method · L65-L74 — private void OnDestroy()
-- OnEnable · method · L76-L102 — public void OnEnable()
-- OnDisable · method · L104-L108 — public void OnDisable()
-- Start · method · L110-L113 — private void Start()
-- UpdateToLastActionMap · method · L115-L118 — public void UpdateToLastActionMap()
-- UpdateActionMap · method · L120-L145 — public void UpdateActionMap(ActionMaps newActionMap)
-- SetControlScheme · method · L147-L150 — public void SetControlScheme(string scheme)
-- IsUsingGamepad · method · L152-L160 — private bool IsUsingGamepad()
-- RumblePulse · method · L162-L168 — public void RumblePulse(float lowFrequency, float highFrequency, float duration)
-- RumblePulse · method · L170-L175 — public void RumblePulse(float lowFrequency, float highFrequency)
-- StopRumble · method · L177-L182 — public void StopRumble()
-- StopRumble · method · L184-L195 — private IEnumerator StopRumble(float duration)
-- ActionMaps · enum · L198-L203 — public enum ActionMaps
+- CurrentActionMap · variable · L51-L51 — public ActionMaps CurrentActionMap => _currentActionMap;
+- Awake · method · L60-L74 — private void Awake()
+- OnDestroy · method · L76-L89 — private void OnDestroy()
+- OnEnable · method · L91-L119 — public void OnEnable()
+- OnDisable · method · L121-L127 — public void OnDisable()
+- Start · method · L129-L140 — private void Start()
+- HoldInputs · method · L142-L151 — private void HoldInputs()
+- ReleaseInputs · method · L153-L162 — private void ReleaseInputs()
+- UpdateToLastActionMap · method · L164-L167 — public void UpdateToLastActionMap()
+- UpdateActionMap · method · L169-L197 — public void UpdateActionMap(ActionMaps newActionMap)
+- SetControlScheme · method · L199-L205 — public void SetControlScheme(string scheme)
+- RumblePulse · method · L208-L213 — public void RumblePulse(float lowFrequency, float highFrequency, float duration)
+- RumblePulse · method · L216-L219 — public void RumblePulse(float lowFrequency, float highFrequency)
+- StopRumble · method · L223-L231 — public void StopRumble()
+- TrySetRumble · method · L233-L244 — private bool TrySetRumble(float lowFrequency, float highFrequency)
+- CancelRumbleTimer · method · L246-L252 — private void CancelRumbleTimer()
+- StopRumbleAfter · method · L254-L267 — private IEnumerator StopRumbleAfter(float duration)
+- ActionMaps · enum · L270-L275 — public enum ActionMaps
