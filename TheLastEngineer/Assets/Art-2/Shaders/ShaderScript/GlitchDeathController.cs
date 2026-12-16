@@ -11,19 +11,30 @@ public class GlitchDeathController : MonoBehaviour
     [Header("Duración total del efecto (en segundos)")]
     public float glitchDuration = 2f;
 
-    // The fade-out segment (80-100%) starts at this progress, from ExitLevel down to 0.
-    private const float FadeStartProgress = 0.8f;
-    private const float ExitLevel = 0.5f;
+    private enum Phase { Idle, In, Covered, Out }
 
-    private bool isGlitching = false;
-    // While true the effect stops at the start of its fade-out until ReleaseHold (respawn camera pan).
-    private bool isHolding = false;
-    private float timer = 0f;
+    private static readonly int FullScreenColorId = Shader.PropertyToID("_FullScreenColor");
+    private static readonly int NoGlitchInScreenId = Shader.PropertyToID("_NoGlitchInScreen");
+
+    [Tooltip("Share of the total duration spent covering the screen.")]
+    [SerializeField, Range(0f, 1f)] private float _inRatio = 0.4f;
+    [Tooltip("Minimum share spent fully covered; it extends until the respawn is ready. The rest of the duration is the fade out.")]
+    [SerializeField, Range(0f, 1f)] private float _holdRatio = 0.2f;
+
+    private Phase _phase = Phase.Idle;
+    // While true the effect stays fully covered until ReleaseHold (player and camera in place).
+    private bool _isHolding = false;
+    private float _timer = 0f;
+    private int _coveredFrame;
+
+    public bool IsPlaying => _phase != Phase.Idle;
+
+    // True from the frame after the one that applied full coverage: that one was already rendered.
+    public bool IsFullyCovered => _phase == Phase.Covered && Time.frameCount > _coveredFrame;
 
     void Awake()
     {
-        glitchMaterial.SetFloat("_FullScreenColor", 0f);
-        glitchMaterial.SetFloat("_NoGlitchInScreen", 0f);
+        ApplyCoverage(0f);
 
         if (Instance == null)
         {
@@ -35,66 +46,77 @@ public class GlitchDeathController : MonoBehaviour
         }
     }
 
+    private void OnValidate()
+    {
+        _holdRatio = Mathf.Min(_holdRatio, 1f - _inRatio);
+    }
+
+    // The material is a shared asset: a scene unload or leaving Play Mode mid-effect must not leave it on.
+    private void OnDisable()
+    {
+        _phase = Phase.Idle;
+        ApplyCoverage(0f);
+    }
+
     void Update()
     {
-        if (!isGlitching) return;
+        if (_phase == Phase.Idle) return;
 
-        timer += Time.deltaTime;
-        float t = timer / glitchDuration;
+        _timer += Time.deltaTime;
 
-        if (isHolding && t >= FadeStartProgress)
+        switch (_phase)
         {
-            // Rewind to the fade start so ReleaseHold resumes the 80-100% segment from ExitLevel.
-            timer = glitchDuration * FadeStartProgress;
-            glitchMaterial.SetFloat("_FullScreenColor", ExitLevel);
-            glitchMaterial.SetFloat("_NoGlitchInScreen", ExitLevel);
-            return;
-        }
+            case Phase.In:
+                float shown = Progress(_inRatio);
+                ApplyCoverage(shown);
+                if (shown < 1f) return;
+                _coveredFrame = Time.frameCount;
+                Enter(Phase.Covered);
+                break;
 
-        if (t <= 0.4f)
-        {
-            float localT = t / 0.2f;
-            glitchMaterial.SetFloat("_FullScreenColor", 0f);
-            glitchMaterial.SetFloat("_NoGlitchInScreen", Mathf.Lerp(0f, 0.5f, localT));
-        }
-        else if (t <= 0.6f)
-        {
-            float localT = (t - 0.2f) / 0.4f;
-            glitchMaterial.SetFloat("_FullScreenColor", Mathf.Lerp(0.1f, 1f, localT));
-            glitchMaterial.SetFloat("_NoGlitchInScreen", 0.5f);
-        }
-        else if (t <= 0.8f)
-        {
-            float localT = (t - 0.6f) / 0.2f;
-            glitchMaterial.SetFloat("_FullScreenColor", Mathf.Lerp(1f, 0.5f, localT));
-            glitchMaterial.SetFloat("_NoGlitchInScreen", 1f);
-        }
-        else if (t <= 1f)
-        {
-            float localT = (t - 0.8f) / 0.2f;
-            float val = Mathf.Lerp(0.5f, 0f, localT);
-            glitchMaterial.SetFloat("_FullScreenColor", val);
-            glitchMaterial.SetFloat("_NoGlitchInScreen", val);
-        }
+            case Phase.Covered:
+                if (!_isHolding && Progress(_holdRatio) >= 1f) Enter(Phase.Out);
+                break;
 
-        if (t >= 1f)
-        {
-            glitchMaterial.SetFloat("_FullScreenColor", 0f);
-            glitchMaterial.SetFloat("_NoGlitchInScreen", 0f);
-            isGlitching = false;
+            case Phase.Out:
+                float hidden = Progress(1f - _inRatio - _holdRatio);
+                ApplyCoverage(1f - hidden);
+                if (hidden >= 1f) Enter(Phase.Idle);
+                break;
         }
     }
 
+    // Covers the screen and keeps it covered until ReleaseHold. Ignored while already playing.
     public void TriggerGlitch()
     {
-        timer = 0f;
-        isGlitching = true;
-        isHolding = true;
+        if (IsPlaying) return;
+
+        _isHolding = true;
+        Enter(Phase.In);
     }
 
-    // Lets the effect fade out: right away if it is already holding, or when the curve gets there.
+    // Lets the effect fade out once its minimum covered time has passed.
     public void ReleaseHold()
     {
-        isHolding = false;
+        _isHolding = false;
+    }
+
+    private void Enter(Phase phase)
+    {
+        _phase = phase;
+        _timer = 0f;
+    }
+
+    private float Progress(float ratio)
+    {
+        float duration = glitchDuration * ratio;
+        return duration <= 0f ? 1f : Mathf.Clamp01(_timer / duration);
+    }
+
+    private void ApplyCoverage(float coverage)
+    {
+        DeathGlitchCoverage.Evaluate(coverage, out float fullScreenColor, out float noGlitchInScreen);
+        glitchMaterial.SetFloat(FullScreenColorId, fullScreenColor);
+        glitchMaterial.SetFloat(NoGlitchInScreenId, noGlitchInScreen);
     }
 }

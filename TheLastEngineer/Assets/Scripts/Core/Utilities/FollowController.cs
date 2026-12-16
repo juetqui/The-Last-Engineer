@@ -13,7 +13,7 @@ public class FollowController : MonoBehaviour
     [SerializeField] private float easeTime = 0.75f;
 
     [Header("Respawn pan")]
-    [Tooltip("Fixed duration (seconds) of the pan from the death spot to the player at the checkpoint, whatever the distance.")]
+    [Tooltip("Fixed duration (seconds) of the pan from the death spot to the player at the checkpoint, whatever the distance. 0 = cut. The death effect covers the screen until it ends.")]
     [SerializeField, Min(0f)] private float _respawnPanDuration = DefaultRespawnPanDuration;
     [SerializeField] private Ease _respawnPanEase = Ease.InOutSine;
     [SerializeField] private RespawnCameraPan _respawnPan;
@@ -28,6 +28,8 @@ public class FollowController : MonoBehaviour
     private bool _isAnimating;
 
     public float CurrentYaw => _orbitalFollow.HorizontalAxis.Value;
+    // PanToTarget clears this flag; Cinemachine sets it back once the camera has been recomputed.
+    public bool IsSettled => _camera.PreviousStateIsValid;
     private float _elapsedTime;
     private float _startCameraAngle;
     private float _targetCameraAngle;

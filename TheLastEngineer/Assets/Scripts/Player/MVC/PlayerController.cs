@@ -6,6 +6,9 @@ using Unity.Cinemachine;
 public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
 {
     #region Variables
+    // Longest the respawn stays covered waiting for the player to land, or for the camera.
+    private const float MaxRespawnReadyWait = 1f;
+
     public static PlayerController Instance = null;
 
 
@@ -643,8 +646,12 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
         _respawnRoutine = null;
     }
 
+    // The death effect hides the whole move: nothing is teleported until a fully covered frame was
+    // rendered, and it only fades out once the player and the camera are in place.
     public IEnumerator RespawnPlayer(CauseOfDeath cause)
     {
+        if (_isDead) yield break;
+
         _isDead = true;
         EndTeleportCamera();
         OnDied?.Invoke();
@@ -663,24 +670,52 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
             OnPlayerFell?.Invoke();
         }
 
-        GlitchDeathController.Instance.TriggerGlitch();
-        yield return new WaitForSeconds(1f);
+        GlitchDeathController glitch = GlitchDeathController.Instance;
+        if (glitch != null)
+        {
+            glitch.TriggerGlitch();
+            while (glitch.isActiveAndEnabled && !glitch.IsFullyCovered) yield return null;
+        }
+        else
+        {
+            Debug.LogError($"[{nameof(PlayerController)}] No {nameof(GlitchDeathController)} in the scene; respawning uncovered.", this);
+        }
 
         _model.SetRespawnPos(_checkPointPos);
+        yield return WaitUntilReady(() => CC.isGrounded, "the player to land");
+        // Still covered, so the pose frozen at death is never revealed at the checkpoint.
+        View.SetAnimatorSpeed(1f);
 
-        yield return new WaitForSeconds(0.5f);
-
-        // The whole logical respawn waits for the camera pan; the death effect holds its exit
-        // level meanwhile and fades out once the pan ends.
         yield return PanCameraToCheckpoint();
-        GlitchDeathController.Instance.ReleaseHold();
+        yield return WaitUntilReady(() => ActiveFollow == null || ActiveFollow.IsSettled, "the camera");
+
+        if (glitch != null)
+        {
+            glitch.ReleaseHold();
+            while (glitch.isActiveAndEnabled && glitch.IsPlaying) yield return null;
+        }
 
         _respawnRoutine = null;
         _isDead = false;
-        View.SetAnimatorSpeed(1f);
         //_solvingController?.RespawnPlayer();
         _collider.enabled = true;
         OnRespawned?.Invoke();
+    }
+
+    // Always waits at least one frame. Gives up after MaxRespawnReadyWait so a checkpoint with no
+    // floor can't leave the player locked behind the effect.
+    private IEnumerator WaitUntilReady(Func<bool> isReady, string awaited)
+    {
+        float elapsed = 0f;
+        do
+        {
+            yield return null;
+            elapsed += Time.deltaTime;
+        }
+        while (!isReady() && elapsed < MaxRespawnReadyWait);
+
+        if (!isReady())
+            Debug.LogWarning($"[{nameof(PlayerController)}] The respawn gave up waiting for {awaited}.", this);
     }
     #endregion
 
