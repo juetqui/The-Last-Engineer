@@ -71,6 +71,24 @@ public class RoomOverviewController : MonoBehaviour
     public RoomOverviewState State => _machine.State;
     public bool IsActive => _machine.IsActive;
 
+    /// <summary>The scene's controller; null when the scene has no Room Overview Mode.</summary>
+    public static RoomOverviewController Instance { get; private set; }
+
+    /// <summary>
+    /// True while the player stands inside an available room's volume, whatever the player is
+    /// doing (airborne, dashing, in a dialogue...). Says where the overview exists, not whether a
+    /// press would enter it now. Walks the room volumes: poll it at an interval, not every frame.
+    /// </summary>
+    public bool IsPlayerInOverviewRoom
+    {
+        get
+        {
+            if (_player == null) return false;
+            RoomOverviewConfig room = RoomOverviewConfig.FindRoomAt(_player.transform.position);
+            return room != null && room.IsAvailable;
+        }
+    }
+
     private float OutputAspect =>
         _brain != null && _brain.OutputCamera != null && _brain.OutputCamera.aspect > 0f
             ? _brain.OutputCamera.aspect
@@ -81,6 +99,10 @@ public class RoomOverviewController : MonoBehaviour
     #region LIFECYCLE
     private void Awake()
     {
+        if (Instance == null) Instance = this;
+        else if (Instance != this)
+            Debug.LogWarning($"[{nameof(RoomOverviewController)}] '{name}': another controller ('{Instance.name}') is already the Instance; only one per scene is expected.", this);
+
         if (_overviewCamera == null)
         {
             Debug.LogError($"[{nameof(RoomOverviewController)}] '{name}': assign the overview CinemachineCamera; the mode stays off.", this);
@@ -156,6 +178,7 @@ public class RoomOverviewController : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Instance == this) Instance = null;
         if (_toggleAction != null) _toggleAction.performed -= OnTogglePerformed;
         if (_player != null) _player.OnDied -= ForceRestore;
         // LevelLoader survives scene changes: a stale subscription would point to a destroyed controller.
