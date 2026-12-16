@@ -1,8 +1,8 @@
 {
   "meta": {
     "version": 1,
-    "nodeCount": 3553,
-    "edgeCount": 1937,
+    "nodeCount": 3558,
+    "edgeCount": 1941,
     "languages": [
       "c_sharp",
       "javascript"
@@ -26390,12 +26390,26 @@
       "name": "PlatformBridgeController.cs",
       "kind": "file",
       "path": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs",
-      "span": "L1-L21",
+      "span": "L1-L59",
       "signature": null,
       "exported": true,
       "origin": "generic",
-      "body_hash": "a26d75d5eeeda5e3d2d590c12b2ef4c5dc3f734c3cf995f7ddd5bd11d91712b1",
-      "chars": 505,
+      "body_hash": "17598d0340be61e6e1fdb0d9352a01fe19b68e9858d5ac458bfc1dd939cb2764",
+      "chars": 2042,
+      "summary_state": "pending",
+      "summary": null,
+      "crux": null
+    },
+    {
+      "id": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs#ApplyPose",
+      "name": "ApplyPose",
+      "kind": "method",
+      "path": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs",
+      "span": "L57-L57",
+      "signature": "private void ApplyPose() => _animator.Play(LowerState, 0, _progress);",
+      "exported": true,
+      "origin": "generic",
+      "body_hash": "32f9c4f1329ec76187ae4a918615a3df2f1ec9b30bb012e0f754752381241b18",
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -26405,11 +26419,39 @@
       "name": "Awake",
       "kind": "method",
       "path": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs",
-      "span": "L9-L13",
+      "span": "L26-L30",
       "signature": "private void Awake()",
       "exported": true,
       "origin": "generic",
-      "body_hash": "e9279e1d0c2a2477f19af0fd6c64e4495aebd87d09305a06b9de479962b238e9",
+      "body_hash": "dccfa17e4c6049dab58b488b03ba7ff942d562b379b5e58aee91ed545a7a7de9",
+      "summary_state": "pending",
+      "summary": null,
+      "crux": null
+    },
+    {
+      "id": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs#OnDisable",
+      "name": "OnDisable",
+      "kind": "method",
+      "path": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs",
+      "span": "L40-L43",
+      "signature": "private void OnDisable()",
+      "exported": true,
+      "origin": "generic",
+      "body_hash": "6960882be731de31655b130e445905f2c5fa348b3709aaea2ea76c8c35362a6b",
+      "summary_state": "pending",
+      "summary": null,
+      "crux": null
+    },
+    {
+      "id": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs#OnEnable",
+      "name": "OnEnable",
+      "kind": "method",
+      "path": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs",
+      "span": "L33-L38",
+      "signature": "private void OnEnable()",
+      "exported": true,
+      "origin": "generic",
+      "body_hash": "3fda7effec1bf0f047c9b85b6d85e3d71c646fdae8fde072b002789d8f11d027",
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -26419,11 +26461,11 @@
       "name": "OnNodeConnected",
       "kind": "method",
       "path": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs",
-      "span": "L15-L19",
-      "signature": "private void OnNodeConnected(GlitchState state, bool connected)",
+      "span": "L53-L53",
+      "signature": "private void OnNodeConnected(GlitchState _, bool __) => SyncTarget();",
       "exported": true,
       "origin": "generic",
-      "body_hash": "f19e5d984aca59d5d842c0cad286429e67aaa297e1dab01ced8724b8b4701c70",
+      "body_hash": "2ab9775ed656ecc47e910ec7ff0d2e61d35522577c152e55afa193bf3ae3d99b",
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -26433,11 +26475,39 @@
       "name": "PlatformBridgeController",
       "kind": "class",
       "path": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs",
-      "span": "L3-L20",
+      "span": "L8-L58",
       "signature": "public class PlatformBridgeController : MonoBehaviour",
       "exported": true,
       "origin": "generic",
-      "body_hash": "c8ae72a6ca66c187958ed06f6d6382baa2acbe81293b9d66440f5e9f823cf85a",
+      "body_hash": "44b85b545e4e4af70de0acc5a1aaa797916424b7794333f26882ae591c1db499",
+      "summary_state": "pending",
+      "summary": null,
+      "crux": null
+    },
+    {
+      "id": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs#SyncTarget",
+      "name": "SyncTarget",
+      "kind": "method",
+      "path": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs",
+      "span": "L55-L55",
+      "signature": "private void SyncTarget() => _target = _connection.IsCorrectlyConnected ? Lowered : Raised;",
+      "exported": true,
+      "origin": "generic",
+      "body_hash": "f734079b4c636fa323b769513e126ee4cafa68edf85447796e0547d7c0ba5ac7",
+      "summary_state": "pending",
+      "summary": null,
+      "crux": null
+    },
+    {
+      "id": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs#Update",
+      "name": "Update",
+      "kind": "method",
+      "path": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs",
+      "span": "L45-L51",
+      "signature": "private void Update()",
+      "exported": true,
+      "origin": "generic",
+      "body_hash": "515203061d0fcec44bc04d6a9b0e5eedc0acf0a614afb57deb3a8b63e58da33e",
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -55450,6 +55520,30 @@
       "target": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/Rules/PlatformHumRules.cs#ScaledDuration",
       "relation": "calls",
       "confidence": "inferred"
+    },
+    {
+      "source": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs#OnEnable",
+      "target": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs#ApplyPose",
+      "relation": "calls",
+      "confidence": "extracted"
+    },
+    {
+      "source": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs#OnEnable",
+      "target": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs#SyncTarget",
+      "relation": "calls",
+      "confidence": "extracted"
+    },
+    {
+      "source": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs#OnNodeConnected",
+      "target": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs#SyncTarget",
+      "relation": "calls",
+      "confidence": "extracted"
+    },
+    {
+      "source": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs#Update",
+      "target": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformBridgeController.cs#ApplyPose",
+      "relation": "calls",
+      "confidence": "extracted"
     },
     {
       "source": "TheLastEngineer/Assets/Scripts/Gameplay/Platform/PlatformController.cs#AdvanceRoute",
