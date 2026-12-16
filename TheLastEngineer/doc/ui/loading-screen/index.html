@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla de carga · wireframes</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #040a14; color: #cfe9ee; font-family: Bahnschrift, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 24px; background: #07111f; border-bottom: 1px solid #16303f; }
+  h1 { font-size: 16px; font-weight: 600; margin: 0 auto 0 0; color: #7ff3f7; }
+  button { background: #0e2a36; color: #cfe9ee; border: 1px solid #2a8c99; border-radius: 4px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  button:hover { background: #164050; }
+  button[aria-pressed="true"] { background: #2a8c99; color: #04141c; }
+  :focus-visible { outline: 2px solid #f2ff78; outline-offset: 2px; }
+  main { padding: 24px; }
+  .screen { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+  .screen svg { display: block; width: 100%; height: 100%; }
+  .fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+
+  #gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 28px 20px; align-items: start; }
+  #gallery button { display: block; width: 100%; padding: 0; text-align: left; background: none; border: 0; }
+  #gallery .screen { outline: 1px solid #16303f; }
+  #gallery button:hover .screen { outline: 2px solid #3fe0e8; }
+  .cap { margin: 10px 0 2px; font-size: 16px; color: #e4fafc; }
+  .desc { margin: 0; font-size: 14px; line-height: 1.45; color: #8fb3c2; max-width: 62ch; }
+
+  #detail { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 20px; align-items: start; }
+  #detail[hidden], #gallery[hidden], #controls[hidden], #variants[hidden], #angles[hidden] { display: none; }
+  #stage { max-width: calc((100vh - 230px) * 16 / 9); margin: 0 auto; }
+  #stage:fullscreen { max-width: none; width: 100vw; height: 100vh; }
+  #time { display: flex; gap: 12px; align-items: center; margin: 14px 0 12px; }
+  #time output { min-width: 56px; font-family: Consolas, monospace; font-size: 13px; color: #8fb3c2; }
+  #track { flex: 1; }
+  #scrub { width: 100%; margin: 0; accent-color: #3fe0e8; }
+  #phases { display: flex; gap: 2px; font-size: 12px; color: #8fb3c2; }
+  #phases span { border-top: 2px solid #2a8c99; padding-top: 3px; }
+  aside h2 { font-size: 14px; font-weight: 600; margin: 0 0 8px; color: #7ff3f7; }
+  #layers { list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 140px); overflow: auto; font: 13px Consolas, monospace; }
+  #layers label { display: flex; gap: 8px; align-items: center; padding: 5px 4px; cursor: pointer; }
+  #layers label:hover { background: #0e2a36; }
+  #layers input { accent-color: #3fe0e8; }
+  body:not(.simple) .v-simple, body.simple .v-grilles { display: none; }
+  .dim > g:not(.hl) { opacity: .12 !important; }
+  @media (max-width: 860px) { #detail { grid-template-columns: minmax(0, 1fr); } main { padding: 16px; } #layers { max-height: none; } #stage { max-width: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pantalla de carga · 6 opciones</h1>
+  <button id="back" hidden>Ver las 6</button>
+  <span id="controls" hidden>
+    <button id="mode-loop" aria-pressed="true">Loop</button>
+    <button id="mode-seq" aria-pressed="false">Secuencia completa</button>
+    <button id="full">Pantalla completa</button>
+  </span>
+  <span id="variants">
+    <button id="v-grilles" aria-pressed="true" title="ascensor_silueta.svg">Con rejillas</button>
+    <button id="v-simple" aria-pressed="false" title="ascensor_silueta_simple.svg">Sin rejillas</button>
+  </span>
+  <span id="angles" role="group" aria-label="Ángulo del cristal" hidden></span>
+  <button id="play">Pausar</button>
+</header>
+<main>
+  <div id="gallery"></div>
+  <section id="detail" hidden>
+    <div>
+      <div class="screen" id="stage"><div class="fade"></div></div>
+      <div id="time">
+        <output id="clock">0.00 s</output>
+        <div id="track"><input id="scrub" type="range" min="0" max="5" step="0.01" value="0" aria-label="Tiempo"><div id="phases"></div></div>
+      </div>
+      <p class="cap" id="d-name"></p>
+      <p class="desc" id="d-desc"></p>
+    </div>
+    <aside><h2>Capas (arriba = adelante)</h2><ul id="layers"></ul></aside>
+  </section>
+</main>
+
+<script>
+// ---------- Palette. Accents are GlitchPalette's colors normalized from HDR to sRGB. ----------
+const CLEAN = '#78FFFF', INTANGIBLE = '#F2FF78', GLITCHED = '#D678FF', INK = '#050914', CYAN = '#3FE0E8';
+const TONES = {
+  far: ['#0A0E20', '#0D1529', '#101E34', '#13283F'],
+  mid: ['#14142F', '#1A2245', '#1F3A59', '#2A5A70'],
+  near: ['#191838', '#222C57', '#2A5070', '#3F8592', '#6FC3C4'],
+  metal: ['#1B2140', '#2A3F63', '#3F6C86', '#72AFB8', '#B9ECE8'],
+};
+
+// ---------- Geometry helpers ----------
+const rng = seed => () => {
+  seed = seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const mod = (a, n) => ((a % n) + n) % n;
+const mix = (a, b, k) => a + (b - a) * k;
+const smooth = k => k * k * (3 - 2 * k);
+const easeOut = k => 1 - (1 - k) ** 3;
+const easeInBack = k => k * k * (2.4 * k - 1.4);
+const pts = p => p.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ');
+const poly = (p, fill, attr = '') => `<polygon points="${pts(p)}" fill="${fill}" ${attr}/>`;
+const face = (p, fill) => poly(p, fill, `stroke="${fill}" stroke-width="1" stroke-linejoin="round"`); // same-color stroke hides AA seams
+const rect = (x, y, w, h, fill, attr = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${attr}/>`;
+const line = (p, color, w, attr = '') => `<polyline points="${pts(p)}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round" ${attr}/>`;
+const g = (id, body, attr = '') => `<g id="${id}" ${attr}>${body}</g>`;
+const ink = w => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"`;
+const tone = (tones, d) => tones[clamp(Math.floor((d + 1) / 2 * tones.length), 0, tones.length - 1)];
+const LIGHT = [-0.5, -0.62, 0.6];
+
+function lit([a, b, c]) {
+  const u = b.map((n, i) => n - a[i]), w = c.map((n, i) => n - a[i]);
+  const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+  const l = Math.hypot(...n) * Math.sign(n[2] || 1) || 1;
+  return n.reduce((s, q, i) => s + q / l * LIGHT[i], 0);
+}
+// Vertically seamless low-poly wall. `ragged` = which side has a broken edge: 1 right, -1 left, 0 none.
+function wall(x0, x1, H, cols, rows, tones, seed, ragged) {
+  const r = rng(seed), cw = (x1 - x0) / cols, rh = H / rows, v = [];
+  for (let i = 0; i <= cols; i++) {
+    v.push([]);
+    for (let j = 0; j < rows; j++) {
+      const edge = (ragged === 1 && i === cols) || (ragged === -1 && i === 0);
+      v[i].push([(r() - .5) * cw * (edge ? 1.1 : .6), (r() - .5) * rh * .6, r() * cw * .95]);
+    }
+  }
+  const at = (i, j) => { const a = v[i][j % rows]; return [x0 + cw * i + a[0], rh * j + a[1], a[2]]; };
+  let body = '';
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1);
+    for (const t of (i + j) % 2 ? [[a, b, d], [b, c, d]] : [[a, b, c], [a, c, d]]) body += face(t, tone(tones, lit(t)));
+  }
+  const rim = [];
+  if (ragged) {
+    for (let j = 0; j <= rows; j++) rim.push(at(ragged === 1 ? cols : 0, j));
+    body += line(rim, INK, 9) + line(rim.map(([x, y]) => [x - ragged * 7, y]), '#4FB3BC', 4);
+  }
+  return body;
+}
+function rock(cx, cy, r, seed, tones, sy = .85) {
+  const q = rng(seed), n = 6 + Math.floor(q() * 3), outer = [], inner = [], off = q() * 6;
+  for (let i = 0; i < n; i++) {
+    const a = off + i / n * Math.PI * 2, k = r * (.82 + q() * .3);
+    outer.push([cx + Math.cos(a) * k, cy + Math.sin(a) * k * sy]);
+    inner.push([cx - r * .13 + Math.cos(a) * k * .48, cy - r * .16 + Math.sin(a) * k * .45 * sy]);
+  }
+  let out = poly(outer, INK, ink(9));
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, a = off + (i + .5) / n * Math.PI * 2;
+    out += face([outer[i], outer[j], inner[j], inner[i]], tone(tones, -Math.cos(a) * .55 - Math.sin(a) * .75));
+  }
+  return out + face(inner, tones[tones.length - 2]);
+}
+function island(cx, cy, w, seed, tones, edge) {
+  const q = rng(seed), n = 10, top = [];
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, k = .88 + q() * .2;
+    top.push([cx + Math.cos(a) * w / 2 * k, cy + Math.sin(a) * w * .12 * k]);
+  }
+  const front = top.slice(0, 6).reverse(); // left -> right, the half that faces the camera
+  const low = front.map(([x, y]) => [cx + (x - cx) * .62, y + w * (.13 + q() * .1)]);
+  const tip = [cx + w * .04, cy + w * (.48 + q() * .1)];
+  let out = poly([...top.slice(6), front[5], low[5], tip, low[0], front[0]], INK, ink(9));
+  for (let i = 0; i < 5; i++) {
+    const d = .75 - i * .36;
+    out += face([front[i], front[i + 1], low[i + 1]], tone(tones, d)) + face([front[i], low[i + 1], low[i]], tone(tones, d - .3))
+      + face([low[i], low[i + 1], tip], tone(tones, d - .55));
+  }
+  out += face(top, tones[tones.length - 1]) + face([top[5], top[6], top[7], [cx, cy]], tones[tones.length - 2]);
+  return out + (edge ? line(front, edge, 4) : '');
+}
+// Placeholder engineer: origin at the feet, ~180 px tall.
+function engineer() {
+  const o = ink(5), m = TONES.metal;
+  return poly([[-46, -126], [-22, -134], [-18, -70], [-44, -74]], m[1], o) + poly([[-40, -112], [-30, -118], [-27, -96], [-36, -88]], CLEAN)
+    + poly([[-22, -66], [-2, -66], [-4, 0], [-28, 0]], m[1], o) + poly([[2, -66], [22, -66], [30, 0], [6, 0]], m[2], o)
+    + poly([[-28, -132], [24, -132], [26, -60], [-24, -60]], m[2], o) + face([[4, -130], [22, -130], [24, -62], [8, -62]], m[3])
+    + poly([[-12, -126], [4, -126], [6, -72], [-8, -68]], m[1], o) + rect(-24, -72, 49, 9, GLITCHED)
+    + poly([[-24, -164], [-8, -180], [16, -180], [30, -162], [26, -138], [-18, -138]], m[3], o) + face([[-22, -163], [-8, -177], [-4, -140], [-17, -140]], m[2])
+    + poly([[2, -166], [28, -162], [25, -148], [2, -148]], CLEAN, ink(3));
+}
+
+// ---------- Elevator: outline and perforations from ascensor_silueta.svg (ascensor_silueta_simple.svg = same outline, no holes). Units: 100 x 55.6. ----------
+const OUTLINE = [[0,43.7],[0,0],[11.8,0],[11.8,2.2],[13.4,2.2],[14,3.3],[14.6,3.3],[14.6,4.2],[14.2,4.6],[14.2,8.6],[14.6,8.9],[14.6,9.8],[14,9.8],[13.8,10.8],[13,11.3],[11.8,11.3],[11.8,15],[13.4,15],[14.4,16.4],[14.4,18.2],[14.9,18],[14.9,17.4],[16.3,17.4],[16.3,18],[17.7,18.3],[18.1,17.4],[23.1,19.1],[22.9,20],[24.7,22.5],[34.6,22.5],[34.6,20.6],[37.7,20.6],[37.7,22.5],[40.7,22.5],[40.7,20.6],[43.8,20.6],[43.8,22.5],[46.9,22.5],[46.9,20.6],[53.1,20.6],[53.1,22.5],[56.2,22.5],[56.2,20.6],[59.3,20.6],[59.3,22.5],[62.3,22.5],[62.3,20.6],[65.4,20.6],[65.4,22.5],[75.3,22.5],[77.1,20],[76.9,19.1],[81.9,17.4],[82.3,18.3],[83.7,18],[83.7,17.4],[85.1,17.4],[85.1,18],[85.6,18.2],[85.6,16.4],[86.6,15],[88.2,15],[88.2,11.3],[87,11.3],[86.2,10.8],[86,9.8],[85.4,9.8],[85.4,8.9],[85.8,8.6],[85.8,4.6],[85.4,4.2],[85.4,3.3],[86,3.3],[86.6,2.2],[88.2,2.2],[88.2,0],[100,0],[100,43.7],[99,43.7],[99,55.6],[87.8,55.6],[87.8,46.9],[66.7,40.2],[33.3,40.2],[12.2,46.9],[12.2,55.6],[1,55.6],[1,43.7]];
+const HOLES = [[[27,23.5],[28.6,23.5],[28.6,25],[27,25]],[[71.4,23.5],[73,23.5],[73,25],[71.4,25]],[[27,25.7],[28.6,25.7],[28.6,27.3],[27,27.3]],[[71.4,25.7],[73,25.7],[73,27.3],[71.4,27.3]],[[27,28],[28.6,28],[28.6,29.4],[27,29.4]],[[71.4,28],[73,28],[73,29.4],[71.4,29.4]],[[29.7,23.5],[30.2,23.5],[30.2,25],[29.7,25]],[[69.8,23.5],[70.3,23.5],[70.3,25],[69.8,25]],[[29.7,25.7],[30.2,25.7],[30.2,27.3],[29.7,27.3]],[[69.8,25.7],[70.3,25.7],[70.3,27.3],[69.8,27.3]],[[29.7,28],[30.2,28],[30.2,29.4],[29.7,29.4]],[[69.8,28],[70.3,28],[70.3,29.4],[69.8,29.4]],[[31.4,23.5],[32.4,23.5],[32.4,25],[31.4,25]],[[67.6,23.5],[68.6,23.5],[68.6,25],[67.6,25]],[[31.4,25.7],[32.4,25.7],[32.4,27.3],[31.4,27.3]],[[67.6,25.7],[68.6,25.7],[68.6,27.3],[67.6,27.3]],[[31.4,28],[32.4,28],[32.4,29.4],[31.4,29.4]],[[67.6,28],[68.6,28],[68.6,29.4],[67.6,29.4]]];
+const DEPTH = 26; // estimated: the references only show the front
+const pathOf = p => 'M' + p.map(q => q.join(' ')).join('L') + 'Z';
+// Cel-shaded front, in outline units. With holes the perforations are really cut out, so the shaft shows through.
+function elevatorFront(id, holes) {
+  const m = TONES.metal, shape = pathOf(OUTLINE) + (holes ? HOLES.map(pathOf).join('') : ''), seam = p => line(p, INK, .55);
+  const tower = (x, light, mid, dark) => rect(x, 0, 12, 56, mid) + rect(x, 0, 3.2, 56, light) + rect(x + 9, 0, 3, 56, dark) + poly([[x + 3.2, 15], [x + 9, 19], [x + 9, 33], [x + 3.2, 33]], dark)
+    + rect(x + 5, 3.4, 2.2, 8.6, CLEAN) + rect(x + 5, 36, 2.2, 4, CLEAN) + rect(x, 43.7, 12.4, 12, dark) + rect(x + 1, 43.7, 2.6, 12, mid) + seam([[x - 1, 15], [x + 13, 15]]) + seam([[x - 1, 33], [x + 13, 33]]) + seam([[x - 1, 43.7], [x + 13, 43.7]]);
+  const art = rect(0, 0, 100, 56, m[2])
+    + poly([[11.8, 14], [25, 14], [25, 23], [11.8, 23]], m[3]) + poly([[75, 14], [88.2, 14], [88.2, 23], [75, 23]], m[1])
+    + poly([[11.8, 19], [24.7, 22.5], [33.3, 31], [11.8, 31]], m[2]) + poly([[88.2, 19], [75.3, 22.5], [66.7, 31], [88.2, 31]], m[1])
+    + poly([[11.8, 31], [33.3, 31], [33.3, 40.2], [11.8, 47.2]], m[3]) + poly([[33.3, 31], [66.7, 31], [66.7, 40.2], [33.3, 40.2]], m[1]) + poly([[66.7, 31], [88.2, 31], [88.2, 47.2], [66.7, 40.2]], m[0])
+    + poly([[11.8, 43], [33.3, 36.4], [33.3, 40.2], [11.8, 47.2]], m[2])
+    + rect(24, 22.5, 52, .9, m[4]) + seam([[11.8, 31], [88.2, 31]]) + seam([[33.3, 31], [33.3, 41]]) + seam([[66.7, 31], [66.7, 41]])
+    + poly([[38, 25], [62, 25], [63.5, 26.5], [62, 28.6], [38, 28.6], [36.5, 26.5]], m[0]) + rect(40, 26.2, 14, 1.2, CLEAN) + rect(55.5, 26.2, 4.5, 1.2, GLITCHED)
+    + poly([[42, 34], [58, 34], [55.5, 37.6], [44.5, 37.6]], m[2]) + rect(46.5, 35.2, 7, 1.1, CLEAN)
+    + [[34.6, 37.7], [40.7, 43.8], [56.2, 59.3], [62.3, 65.4]].map(([a, b]) => rect(a, 20.4, b - a, 2.1, CLEAN)).join('') + rect(46.9, 20.4, 6.2, 2.1, GLITCHED)
+    + rect(11.8, 2, 3, 9.6, m[4]) + rect(13.4, 2, 1.4, 9.6, m[2]) + rect(85.2, 2, 3, 9.6, m[3]) + rect(86.8, 2, 1.4, 9.6, m[1]) + seam([[11.8, 0], [11.8, 47]]) + seam([[88.2, 0], [88.2, 47]])
+    + tower(0, m[4], m[3], m[2]) + tower(88, m[3], m[2], m[1]);
+  return `<clipPath id="${id}_Clip"><path d="${shape}" clip-rule="evenodd"/></clipPath><path d="${shape}" fill-rule="evenodd" fill="${INK}" ${ink(1.9)}/><g clip-path="url(#${id}_Clip)">${art}</g>`
+    + `<path d="${pathOf(OUTLINE)}" fill="none" ${ink(.8)}/>` + (holes ? HOLES.map(p => `<path d="${pathOf(p)}" fill="none" ${ink(.3)}/>`).join('') : '');
+}
+const elevatorVariants = (id, wrap) => g(id + '_Grilles', wrap(elevatorFront(id + '_Grilles', true)), 'class="v-grilles"') + g(id + '_Simple', wrap(elevatorFront(id + '_Simple', false)), 'class="v-simple"');
+// Volume for the options where the front is not the only visible face: the main masses run the full depth,
+// the small blocks (deck lamps, rollers) are short pieces at the front.
+const MASSES = [[0, 43.7], [0, 0], [11.8, 0], [11.8, 15], [14.4, 16.4], [23.1, 19.1], [24.7, 22.5], [75.3, 22.5], [76.9, 19.1], [85.6, 16.4], [88.2, 15], [88.2, 0], [100, 0], [100, 43.7], [99, 43.7], [99, 55.6], [87.8, 55.6], [87.8, 46.9], [66.7, 40.2], [33.3, 40.2], [12.2, 46.9], [12.2, 55.6], [1, 55.6], [1, 43.7]];
+const LAMPS = [[34.6, 37.7], [40.7, 43.8], [46.9, 53.1], [56.2, 59.3], [62.3, 65.4]];
+const box = (x0, y0, x1, y1) => [[x0, y1], [x0, y0], [x1, y0], [x1, y1]];
+// project(x, y, z) -> screen; visible(edge) and order(edge) depend on the camera.
+function extrude(shape, z1, project, visible, order, paint, w) {
+  return shape.map((a, i) => { const b = shape[(i + 1) % shape.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { a, b, nx: (b[1] - a[1]) / l, ny: -(b[0] - a[0]) / l }; })
+    .filter(visible).sort((p, q) => order(p) - order(q))
+    .map(e => poly([project(...e.a, 0), project(...e.b, 0), project(...e.b, z1), project(...e.a, z1)], paint(e), ink(w))).join('');
+}
+function elevatorVolume(project, visible, order, w) {
+  const m = TONES.metal, steel = e => -e.ny > .8 ? (e.a[1] < 1 ? m[4] : m[3]) : -e.ny > .3 ? m[4] : e.nx > 0 ? m[1] : m[2];
+  const quad = (x0, z0, x1, z1, y) => [project(x0, y, z0), project(x1, y, z0), project(x1, y, z1), project(x0, y, z1)];
+  const deck = poly(quad(30, 9, 70, DEPTH - 3, 22.5), m[1], ink(w * .7)) + [32, 41.2, 50.4, 59.6].map(x => face(quad(x, 10.5, x + 7.6, DEPTH - 4.5, 22.5), m[2])).join('') + [34, 43.2, 52.4, 61.6].map(x => poly(quad(x, 15, x + 3.6, 16.6, 22.5), CLEAN)).join('');
+  const caps = [0, 88.2].map(x => poly(quad(x + 2.6, 5, x + 9.2, DEPTH - 5, 0), m[1], ink(w * .7)) + poly(quad(x + 4.6, 10, x + 7.2, DEPTH - 10, 0), x ? GLITCHED : CLEAN)).join('');
+  const rollers = [[11.8, 14.6], [85.4, 88.2]].map(([a, b]) => extrude(box(a, 2.2, b, 11.3), 8, project, visible, order, steel, w * .7)).join('');
+  const lamps = LAMPS.map(([a, b], i) => extrude(box(a, 20.6, b, 22.5), 5, project, visible, order, e => -e.ny > .8 ? (i === 2 ? GLITCHED : CLEAN) : m[1], w * .6)).join('');
+  return extrude(MASSES, DEPTH, project, visible, order, steel, w) + deck + caps + rollers + lamps;
+}
+
+// ---------- Crystal: the three line layers are copied from cristal_gigante_lineas_y<angle>.svg. Faces are the regions those
+// lines enclose, as [tone 0-3, points]; the tones are estimated, since line art has no normals. ----------
+const CRYSTALS = {
+  0: {"edges":"M52.4 27.5 L49.2 3 M61.1 23.9 L52.4 27.5 M52.4 27.5 L34.8 24.5 M31.2 42.2 L50.9 55.7 M52.4 27.5 L50.9 55.7 M56.7 53.3 L50.9 55.7 M50.9 55.7 L53 72.7 M57.4 70.9 L53 72.7 M22.3 77 L53 72.7 M48.6 105.4 L53 72.7 M31.2 42.2 L6.7 34.9 M50.9 55.7 L28.6 50.3 M53 72.7 L28.6 50.3 M50.9 55.7 L81.6 29 M52.4 27.5 L81.6 29 M70.9 23.7 L70.6 26.3 M59.8 21.6 L70.9 23.7 M70.9 23.7 L74 2.6 M70.9 23.7 L82.6 27.1 M56.3 73.6 L60.2 76 M68.5 42.8 L60.2 76 M53.6 101.3 L60.2 76 M60.2 76 L80.4 81.8 M60.2 76 L100 48.3 M27.8 21.9 L27.6 37.5 M27.8 21.9 L36.6 21.9 M32.1 37.8 L27.6 37.5 M20.3 36.3 L27.6 37.5 M56.7 53.3 L66.9 44.6 M57 60.7 L57.4 70.9 M56.7 53.3 L57 60.7 M57.4 70.9 L56.3 73.6 M56.3 73.6 L54.3 81.3 M54.3 81.3 L49.8 100.6","depth":"M61.1 23.9 L58 18.5 M34.8 24.5 L31.2 42.2 M34.8 24.5 L43.1 12.2 M56.6 102.2 L54.9 102.8 M20.3 36.3 L13.5 35.6 M31.2 42.2 L28.6 50.3 M22.3 77 L28.6 50.3 M66.9 44.6 L81.6 29 M61.1 23.9 L81.6 29 M49.7 100.5 L53.6 101.3 M53.6 101.3 L67.3 105.2 M69.1 42.3 L80.9 44.6","outline":"M0 20.9 L27.8 21.9 L37.6 0 L43.1 12.2 L49.2 3 L58 18.5 L74 2.6 L82.6 27.1 L80.9 44.6 L100 48.3 L80.4 81.8 L67.3 105.2 L54.9 102.8 L48.6 105.4 L28 101.9 L22.3 77 L6.7 34.9 L13.5 35.6 Z","faces":[[2,[[48.6,105.4],[28,101.9],[22.3,77],[53,72.7],[49.8,100.6]]],[1,[[80.9,44.6],[100,48.3],[60.2,76],[68.5,42.8],[69.1,42.3]]],[0,[[80.4,81.8],[67.3,105.2],[56.6,102.2],[53.6,101.3],[60.2,76]]],[2,[[22.3,77],[6.7,34.9],[31.2,42.2],[28.6,50.3]]],[3,[[52.4,27.5],[50.9,55.7],[31.2,42.2],[32.1,37.8],[34.8,24.5]]],[2,[[52.4,27.5],[81.6,29],[50.9,55.7]]],[1,[[22.3,77],[28.6,50.3],[53,72.7]]],[0,[[100,48.3],[80.4,81.8],[60.2,76]]],[3,[[0,20.9],[27.8,21.9],[27.6,37.5],[20.3,36.3],[13.5,35.6]]],[2,[[43.1,12.2],[49.2,3],[52.4,27.5],[34.8,24.5],[36.6,21.9]]],[2,[[50.9,55.7],[53,72.7],[28.6,50.3]]],[0,[[56.7,53.3],[66.9,44.6],[68.5,42.8],[60.2,76],[56.3,73.6],[57.4,70.9],[57,60.7]]],[3,[[27.8,21.9],[37.6,0],[43.1,12.2],[36.6,21.9]]],[1,[[58,18.5],[74,2.6],[70.9,23.7],[59.8,21.6]]],[2,[[74,2.6],[82.6,27.1],[70.9,23.7]]],[0,[[82.6,27.1],[80.9,44.6],[69.1,42.3],[81.6,29],[70.6,26.3],[70.9,23.7]]],[1,[[56.3,73.6],[60.2,76],[53.6,101.3],[49.8,100.6],[54.3,81.3]]],[3,[[49.2,3],[58,18.5],[59.8,21.6],[61.1,23.9],[52.4,27.5]]],[1,[[31.2,42.2],[50.9,55.7],[28.6,50.3]]],[1,[[27.8,21.9],[36.6,21.9],[34.8,24.5],[32.1,37.8],[27.6,37.5]]],[1,[[50.9,55.7],[56.7,53.3],[57,60.7],[57.4,70.9],[53,72.7]]],[1,[[52.4,27.5],[61.1,23.9],[70.6,26.3],[81.6,29]]],[2,[[6.7,34.9],[13.5,35.6],[20.3,36.3],[27.6,37.5],[32.1,37.8],[31.2,42.2]]],[3,[[50.9,55.7],[81.6,29],[69.1,42.3],[68.5,42.8],[66.9,44.6],[56.7,53.3]]],[3,[[53,72.7],[57.4,70.9],[56.3,73.6],[54.3,81.3],[49.8,100.6]]],[2,[[61.1,23.9],[59.8,21.6],[70.9,23.7],[70.6,26.3]]],[1,[[54.9,102.8],[48.6,105.4],[49.8,100.6],[53.6,101.3],[56.6,102.2]]],[0,[[67.3,105.2],[54.9,102.8],[56.6,102.2]]]]},
+  90: {"edges":"M35.5 23.9 L26 3 M35.5 23.9 L18.3 27.5 M35.5 23.9 L36 25.7 M35.5 23.9 L36.3 23.6 M22.7 62.1 L19.4 72.7 M23.6 71.8 L19.4 72.7 M22 55.1 L0 50.3 M31.7 43.1 L14.9 29 M35.5 23.9 L14.9 29 M63.8 24.2 L51.7 27.1 M51.7 27.1 L49.4 45.6 M33.5 42.2 L49.4 45.6 M36.2 23.7 L51.7 27.1 M51.7 27.1 L51 2.6 M24 76 L50.5 81.8 M48.5 105.2 L50.5 81.8 M50.5 81.8 L71.9 67.2 M49.4 45.6 L21.4 48.3 M50.5 81.8 L21.4 48.3 M49.4 45.6 L50.5 81.8 M50.5 81.8 L81.1 49.6 M62.4 21.9 L69.7 21.9 M66.9 75.7 L76.8 75.7 M70 40.5 L71.5 48.4 M74.2 62.7 L76.8 75.7 M71.6 67.6 L71.1 68.4 M71.1 68.4 L66.9 75.7 M66.9 75.7 L64 87.3 M64 87.3 L60.3 101.5","depth":"M21.9 48 L20.8 45 M63.8 24.2 L55.4 10 M63.8 24.2 L63.1 47.3 M36.2 23.7 L33.5 42.2 M36.2 23.7 L40.5 17.6 M27.6 90.4 L24 76 M32.9 101.8 L42.2 103.8 M33.5 42.2 L21.4 48.3 M24 76 L21.4 48.3 M49.4 45.6 L81.1 49.6 M71.9 67.2 L81.1 49.6 M60.3 101.5 L62.8 101.5","outline":"M0 50.3 L20.8 45 L14.9 29 L18.3 27.5 L26 3 L40.5 17.6 L51 2.6 L55.4 10 L59.8 0 L69.7 21.9 L70 40.5 L100.5 41.1 L76.8 75.7 L71.4 101.5 L62.8 101.5 L62.8 101.8 L48.5 105.2 L42.2 103.8 L34.6 105.4 L32.9 101.8 L30.4 101.3 L27.6 90.4 L19.4 72.7 Z","faces":[[1,[[49.4,45.6],[63.1,47.3],[71.5,48.4],[81.1,49.6],[50.5,81.8]]],[1,[[48.5,105.2],[42.2,103.8],[32.9,101.8],[30.4,101.3],[27.6,90.4],[24,76],[50.5,81.8]]],[2,[[49.4,45.6],[50.5,81.8],[21.9,48]]],[0,[[70,40.5],[100.5,41.1],[76.8,75.7],[74.2,62.7],[81.1,49.6],[71.5,48.4]]],[2,[[48.5,105.2],[50.5,81.8],[71.1,68.4],[66.9,75.7],[64,87.3],[60.3,101.5]]],[3,[[22.7,62.1],[22,55.1],[21.4,48.3],[21.9,48],[50.5,81.8],[24,76],[23.6,71.8]]],[3,[[35.5,23.9],[36.3,23.6],[51.7,27.1],[49.4,45.6],[33.5,42.2],[36,25.7]]],[0,[[76.8,75.7],[71.4,101.5],[62.8,101.5],[60.3,101.5],[64,87.3],[66.9,75.7]]],[2,[[63.8,24.2],[63.1,47.3],[49.4,45.6],[51.7,27.1]]],[2,[[14.9,29],[18.3,27.5],[35.5,23.9],[36,25.7],[33.5,42.2],[31.7,43.1]]],[2,[[0,50.3],[22,55.1],[22.7,62.1],[19.4,72.7]]],[3,[[18.3,27.5],[26,3],[35.5,23.9]]],[2,[[40.5,17.6],[51,2.6],[51.7,27.1],[36.3,23.6]]],[3,[[69.7,21.9],[70,40.5],[71.5,48.4],[63.1,47.3],[63.8,24.2],[62.4,21.9]]],[3,[[51,2.6],[55.4,10],[62.4,21.9],[63.8,24.2],[51.7,27.1]]],[2,[[55.4,10],[59.8,0],[69.7,21.9],[62.4,21.9]]],[1,[[50.5,81.8],[81.1,49.6],[74.2,62.7],[71.9,67.2],[71.6,67.6],[71.1,68.4]]],[3,[[20.8,45],[14.9,29],[31.7,43.1],[21.9,48]]],[1,[[0,50.3],[20.8,45],[21.9,48],[21.4,48.3],[22,55.1]]],[1,[[26,3],[40.5,17.6],[36.3,23.6],[35.5,23.9]]],[1,[[31.7,43.1],[33.5,42.2],[49.4,45.6],[21.9,48]]],[1,[[76.8,75.7],[66.9,75.7],[71.1,68.4],[71.6,67.6],[71.9,67.2],[74.2,62.7]]],[2,[[27.6,90.4],[19.4,72.7],[23.6,71.8],[24,76]]],[3,[[19.4,72.7],[22.7,62.1],[23.6,71.8]]],[2,[[42.2,103.8],[34.6,105.4],[32.9,101.8]]]]},
+  180: {"edges":"M44.8 22.9 L52.7 21.5 M55 16.5 L50.8 3 M74 75.5 L77.7 77 M73.8 57.7 L93.3 34.9 M32.6 24.2 L26 2.6 M44.3 20.8 L32.6 24.2 M32.6 24.2 L17.4 27.1 M19.2 45.6 L39.1 52.3 M32.6 24.2 L39.1 52.3 M47.6 49.9 L39.1 52.3 M39.1 52.3 L43.6 67.2 M19.6 81.8 L43.6 67.2 M19.2 45.6 L0 48.3 M39.1 52.3 L10.9 49.6 M43.6 67.2 L10.9 49.6 M72.2 21.9 L52.6 21.9 M72.2 21.9 L72.5 50.8 M41.6 75.7 L75.4 65.9 M41.6 75.7 L58.4 41.1 M75.4 65.9 L58.4 41.1 M47.8 49.3 L48.6 45.6 M74.3 60 L75.4 65.9 M74.7 70.9 L74.2 74.3 M43.5 67.6 L43.4 68.1 M43.3 68.4 L42.7 71.1 M43.6 67.2 L44.6 63.1 M46.8 53.6 L44.6 63.1","depth":"M70.1 101.1 L72 101.9 M44.3 20.8 L42 18.5 M19.1 44.6 L19.2 45.6 M44.3 20.8 L49.5 42.1 M50.5 101.8 L45.1 102.8 M51.4 101.5 L50.5 101.8 M19.2 45.6 L10.9 49.6 M19.6 81.8 L10.9 49.6 M52.6 21.9 L49.8 40.5 M52.6 21.9 L56.9 12.2 M72.5 50.8 L75.4 65.9 M47 101.5 L41.6 75.7 M70.1 101.5 L47 101.5 M70.1 101.5 L75.4 65.9 M49.8 40.5 L58.4 41.1 M72.5 50.8 L58.4 41.1 M49.8 40.5 L41.6 75.7 M72.5 50.8 L86.5 35.6","outline":"M0 48.3 L19.1 44.6 L17.4 27.1 L26 2.6 L42 18.5 L50.8 3 L56.9 12.2 L62.4 0 L72.2 21.9 L100 20.9 L86.5 35.6 L93.3 34.9 L77.7 77 L72 101.9 L51.4 105.4 L45.1 102.8 L32.7 105.2 L19.6 81.8 Z","faces":[[1,[[74,75.5],[70.1,101.1],[70.1,101.5],[51.4,101.5],[50.5,101.8],[47,101.5],[41.6,75.7],[75.4,65.9],[74.7,70.9],[74.2,74.3]]],[2,[[45.1,102.8],[32.7,105.2],[19.6,81.8],[43.4,68.1],[43.3,68.4],[42.7,71.1],[41.6,75.7],[47,101.5],[50.5,101.8]]],[0,[[41.6,75.7],[58.4,41.1],[75.4,65.9]]],[3,[[72.2,21.9],[72.5,50.8],[58.4,41.1],[49.8,40.5],[52.6,21.9],[52.7,21.5]]],[3,[[19.6,81.8],[10.9,49.6],[43.6,67.2],[43.5,67.6],[43.4,68.1]]],[2,[[72.2,21.9],[100,20.9],[86.5,35.6],[72.5,50.8]]],[3,[[19.1,44.6],[17.4,27.1],[32.6,24.2],[39.1,52.3],[19.2,45.6]]],[2,[[44.8,22.9],[49.8,40.5],[49.5,42.1],[48.6,45.6],[48.4,46.3],[47.8,49.3],[47.6,49.9],[39.1,52.3],[32.6,24.2],[44.3,20.8]]],[0,[[93.3,34.9],[77.7,77],[74,75.5],[74.2,74.3],[74.7,70.9],[75.4,65.9],[74.3,60],[73.8,57.7]]],[2,[[56.9,12.2],[62.4,0],[72.2,21.9],[52.7,21.5],[55,16.5]]],[2,[[39.1,52.3],[43.6,67.2],[10.9,49.6]]],[2,[[0,48.3],[19.2,45.6],[10.9,49.6],[19.6,81.8]]],[2,[[17.4,27.1],[26,2.6],[32.6,24.2]]],[1,[[47.6,49.9],[47.8,49.3],[48.4,46.3],[48.6,45.6],[49.5,42.1],[49.8,40.5],[58.4,41.1],[41.6,75.7],[42.7,71.1],[43.3,68.4],[43.4,68.1],[43.5,67.6],[43.6,67.2],[44.6,63.1],[46.8,53.6]]],[1,[[42,18.5],[50.8,3],[55,16.5],[52.7,21.5],[52.6,21.9],[44.8,22.9],[44.3,20.8]]],[3,[[26,2.6],[42,18.5],[44.3,20.8],[32.6,24.2]]],[1,[[86.5,35.6],[93.3,34.9],[73.8,57.7],[72.5,50.8]]],[2,[[73.8,57.7],[74.3,60],[75.4,65.9],[58.4,41.1],[72.5,50.8]]],[0,[[77.7,77],[72,101.9],[70.1,101.5],[70.1,101.1],[74,75.5]]],[2,[[44.8,22.9],[52.6,21.9],[49.8,40.5]]],[0,[[39.1,52.3],[47.6,49.9],[46.8,53.6],[44.6,63.1],[43.6,67.2]]],[1,[[19.2,45.6],[39.1,52.3],[10.9,49.6]]],[0,[[51.4,105.4],[45.1,102.8],[50.5,101.8],[51.4,101.5],[70.1,101.5]]],[3,[[50.8,3],[56.9,12.2],[55,16.5]]],[3,[[0,48.3],[19.1,44.6],[19.2,45.6]]]]},
+  270: {"edges":"M82.2 27.5 L73.8 24.5 M73.8 24.5 L68.6 42.2 M82.2 27.5 L78.3 44.7 M56.7 20.9 L73.8 24.5 M73.8 24.5 L74.5 3 M56.2 75.3 L64.5 77 M56.1 101.9 L64.5 77 M64.5 77 L81.1 72.7 M64.5 77 L46.1 34.9 M68.6 42.2 L64.5 77 M64.5 77 L100.5 50.3 M52.1 20.8 L49.5 2.6 M52.1 20.8 L50.2 21.2 M52.1 20.8 L52.7 33 M52.1 20.8 L56.3 21.8 M30.5 40.5 L30.5 50.8 M30.6 40.5 L30.5 50.8 M50.5 21.9 L50.6 36.3 M41.1 50.8 L30.5 50.8 M30.5 50.8 L23.7 65.9 M49.8 65.9 L23.7 65.9 M52.2 101.5 L56.3 74.3 M23.7 75.7 L23.7 65.9 M29.1 101.5 L23.7 65.9 M30.5 50.8 L0 41.1 M23.7 65.9 L0 41.1 M30.5 50.8 L40.7 20.9 M45.7 35.9 L40.7 20.9 M39 57.7 L49.8 65.9 M49.8 65.9 L53.6 70.9 M53.6 70.9 L56.3 74.3 M56.2 75.3 L56.3 74.3 M56.2 75.3 L54.9 84 M54.9 84 L52.3 101.1","depth":"M56.7 20.9 L51.5 36.6 M56.7 20.9 L60 17.6 M52.3 101.1 L56.1 101.9 M65.9 105.4 L56.1 101.9 M67.5 101.8 L72.9 90.4 M68.6 42.2 L46.1 34.9 M39 57.7 L46.1 34.9 M68.6 42.2 L79.7 45 M68 100.8 L70.1 101.3 M38.9 101.5 L37.7 101.8 M50.5 21.9 L45.1 10 M50.6 26.7 L50.7 36.4 M52.2 101.5 L37.6 101.5 M30.8 21.9 L40.7 20.9 M50.5 21.9 L40.7 20.9","outline":"M0 41.1 L30.5 40.5 L30.8 21.9 L40.7 0 L45.1 10 L49.5 2.6 L60 17.6 L74.5 3 L82.2 27.5 L85.6 29 L79.7 45 L100.5 50.3 L81.1 72.7 L72.9 90.4 L70.1 101.3 L67.5 101.8 L65.9 105.4 L58.3 103.8 L52 105.2 L37.7 101.8 L37.6 101.5 L29.1 101.5 L23.7 75.7 Z","faces":[[2,[[37.7,101.8],[37.6,101.5],[29.1,101.5],[23.7,65.9],[49.8,65.9],[53.6,70.9],[56.3,74.3],[56.2,75.3],[54.9,84],[52.3,101.1],[52.2,101.5],[38.9,101.5]]],[1,[[79.7,45],[100.5,50.3],[64.5,77],[68.6,42.2],[78.3,44.7]]],[2,[[68.6,42.2],[64.5,77],[46.1,34.9],[50.6,36.3],[51.5,36.6]]],[1,[[56.2,75.3],[56.3,74.3],[53.6,70.9],[49.8,65.9],[39,57.7],[41.1,50.8],[45.7,35.9],[46.1,34.9],[64.5,77]]],[0,[[81.1,72.7],[72.9,90.4],[68,100.8],[67.5,101.8],[65.9,105.4],[56.1,101.9],[64.5,77]]],[1,[[73.8,24.5],[68.6,42.2],[51.5,36.6],[52.7,33],[56.3,21.8],[56.7,20.9]]],[2,[[0,41.1],[30.5,50.8],[23.7,65.9]]],[3,[[46.1,34.9],[45.7,35.9],[41.1,50.8],[30.5,50.8],[40.7,20.9]]],[3,[[30.5,50.8],[41.1,50.8],[39,57.7],[49.8,65.9],[23.7,65.9]]],[3,[[30.8,21.9],[40.7,0],[45.1,10],[50.2,21.2],[40.7,20.9]]],[2,[[60,17.6],[74.5,3],[73.8,24.5],[56.7,20.9]]],[2,[[82.2,27.5],[78.3,44.7],[68.6,42.2],[73.8,24.5]]],[0,[[56.2,75.3],[64.5,77],[56.1,101.9],[52.3,101.1],[54.9,84]]],[3,[[0,41.1],[30.5,40.5],[30.5,50.8]]],[2,[[30.5,40.5],[30.8,21.9],[40.7,20.9],[30.5,50.8]]],[0,[[100.5,50.3],[81.1,72.7],[64.5,77]]],[3,[[0,41.1],[23.7,65.9],[23.7,75.7]]],[1,[[46.1,34.9],[40.7,20.9],[50.2,21.2],[50.5,21.9],[50.6,26.7],[50.6,36.3]]],[3,[[74.5,3],[82.2,27.5],[73.8,24.5]]],[3,[[49.5,2.6],[60,17.6],[56.7,20.9],[56.3,21.8],[52.1,20.8]]],[2,[[45.1,10],[49.5,2.6],[52.1,20.8],[50.5,21.9],[50.2,21.2]]],[1,[[65.9,105.4],[58.3,103.8],[52,105.2],[38.9,101.5],[52.2,101.5],[52.3,101.1],[56.1,101.9]]],[3,[[82.2,27.5],[85.6,29],[79.7,45],[78.3,44.7]]],[3,[[52.1,20.8],[52.7,33],[51.5,36.6],[50.6,36.3],[50.6,26.7],[50.5,21.9]]],[1,[[29.1,101.5],[23.7,75.7],[23.7,65.9]]],[2,[[52.1,20.8],[56.3,21.8],[52.7,33]]],[1,[[72.9,90.4],[70.1,101.3],[68,100.8]]],[0,[[70.1,101.3],[67.5,101.8],[68,100.8]]]]},
+};
+
+// A tile repeated along one axis, so a plain translate can loop it.
+const tileY = (id, body, H) => g(id, g(id + '_Tile', body) + `<use href="#${id}_Tile" y="${H}"/><use href="#${id}_Tile" y="${-H}"/>`);
+const tileX = (id, body, W) => g(id, g(id + '_Tile', body) + `<use href="#${id}_Tile" x="${W}"/><use href="#${id}_Tile" x="${-W}"/>`);
+const halo = (id, color, a, rx, ry = rx) => g(id, `<defs><radialGradient id="${id}_Grad"><stop offset="0" stop-color="${color}" stop-opacity="${a}"/><stop offset=".45" stop-color="${color}" stop-opacity="${a * .3}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs><ellipse rx="${rx}" ry="${ry}" fill="url(#${id}_Grad)"/>`);
+const shake = t => Math.sin(t * 17) * 1.4 + Math.sin(t * 29 + 1) * 1.1;
+// Same motion as the current clips: drops in from above, settles, then falls out below.
+const travelY = s => -(1 - easeOut(s.in)) * 900 + easeInBack(s.out) * 900;
+
+// ---------- Options ----------
+const OPTIONS = [
+{
+  id: 'A', name: 'A · Ascensor cel-shaded', H: 1440,
+  desc: 'Evolución directa de la pantalla actual: misma composición frontal, con paredes facetadas, varios planos de parallax y el ascensor con el contorno exacto de tu silueta. Es la que menos cambia en Unity, porque sigue siendo scroll de texturas más entrada, loop y salida del ascensor.',
+  build() {
+    const H = this.H;
+    let ribs = '', rocks = '', rails = '';
+    for (let y = 0; y < H; y += 240) ribs += rect(560, y, 800, 30, '#1F3A59') + rect(560, y + 30, 800, 8, INK) + rect(686, y + 10, 56, 10, CYAN) + rect(1178, y + 10, 56, 10, CYAN)
+      + poly([[770, y + 80], [1150, y + 80], [1170, y + 100], [1170, y + 190], [1150, y + 210], [770, y + 210], [750, y + 190], [750, y + 100]], '#111D38');
+    [[20, 120, 190], [1900, 420, 230], [-10, 760, 220], [1880, 1080, 170], [60, 1300, 150]].forEach(([x, y, q], i) => { rocks += rock(x, y, q, 40 + i, ['#0B0D20', '#10142C', '#151E3A', '#1B2B48']); });
+    for (const x of [635, 1253]) rails += rect(x, -10, 32, 1100, INK) + rect(x + 5, -10, 13, 1100, '#72AFB8') + rect(x + 18, -10, 9, 1100, '#2A3F63');
+    const k = 7; // outline units -> px; towers land on the rails
+    const cabin = [5.9, 94.1].map(x => rect((x - 50) * k - 6, -1200, 12, 1200 - 27.8 * k, INK) + rect((x - 50) * k - 3, -1200, 4, 1200 - 27.8 * k, '#72AFB8')).join('')
+      + elevatorVariants('A_Elevator', art => `<g transform="scale(${k}) translate(-50 -27.8)">${art}</g>`);
+    return g('A_Background', rect(0, 0, 1920, 1080, '#0A0E20')) + tileY('A_WallFar', wall(-60, 1980, H, 13, 9, TONES.far, 3, 0), H)
+      + g('A_ShaftBack', rect(560, 0, 800, 1080, '#0C1530')) + tileY('A_ShaftRibs', ribs, H) + g('A_Rails', rails)
+      + halo('A_CabinGlow', CLEAN, .5, 760, 500)
+      + tileY('A_WallLeft', wall(-120, 530, H, 5, 10, TONES.mid, 11, 1), H) + tileY('A_WallRight', wall(1390, 2040, H, 5, 10, TONES.mid, 27, -1), H)
+      + g('A_Cabin', cabin) + tileY('A_RocksFront', rocks, H);
+  },
+  update(set, s) {
+    const y = 540 + travelY(s) + shake(s.t), up = v => ({ y: -mod(s.t * v, this.H) });
+    set('WallFar', up(160)); set('ShaftRibs', up(520)); set('WallLeft', up(400)); set('WallRight', up(400)); set('RocksFront', up(960));
+    set('Cabin', { x: 960, y }); set('CabinGlow', { x: 960, y, o: .85 + Math.sin(s.t * 12) * .06 });
+  },
+},
+{
+  id: 'B', name: 'B · Ascensor isométrico', P: 380, // P = distance between rings
+  desc: 'Pozo hexagonal en corte, con el ascensor bajando entre anillos de luz. Cada anillo pasa por detrás y por delante, y al cruzar lo ilumina. Usa tu silueta como frente y una profundidad estimada. Muestra el volumen low-poly mejor que la vista frontal.',
+  build() {
+    const P = this.P, H = P * 4, R = 540, h = 234, m = TONES.metal;
+    const back = [[-R, 0], [-R / 2, -h], [R / 2, -h], [R, 0]], front = back.map(([x, y]) => [x, -y]);
+    const move = (p, x, y) => p.map(([a, b]) => [a + x, b + y]);
+    const band = (p, y, th, cols) => cols.map((c, i) => poly(move([p[i], p[i + 1], [p[i + 1][0], p[i + 1][1] + th], [p[i][0], p[i][1] + th]], 960, y), c, ink(6))).join('');
+    let ringsBack = '', ringsFront = '', panels = '';
+    for (let k = 0; k < 4; k++) {
+      const y = k * P, light = k === 2 ? GLITCHED : CLEAN;
+      ringsBack += band(back, y, 46, ['#2A3F63', '#3F6C86', '#2A3F63']) + line(move(back, 960, y + 23), light, 9);
+      ringsFront += band(front, y, 34, ['#72AFB8', '#3F6C86', '#2A3F63']) + line(move(front, 960, y + 17), light, 6);
+      for (let i = 0; i < 3; i++) {
+        const a = back[i], b = back[i + 1], q = (u, v) => [960 + mix(a[0], b[0], u), y + mix(a[1], b[1], u) + v];
+        panels += poly([q(.14, 110), q(.8, 110), q(.88, 140), q(.88, 300), q(.2, 300), q(.14, 270)], ['#131B38', '#1C3150', '#17294A'][i]) + poly([q(.22, 250), q(.4, 250), q(.4, 266), q(.22, 266)], '#4FB3BC');
+      }
+    }
+    // Width runs right-down, depth right-up: the front is the same art under an affine transform.
+    const k = 4.8, yk = k * 1.118, ox = -(50 + DEPTH / 2) * k, oy = -(25 - DEPTH / 4) * k - 27.8 * yk;
+    const iso = (x, y, z) => [ox + (x + z) * k, oy + (x - z) * k / 2 + y * yk], frontMatrix = `matrix(${k} ${k / 2} 0 ${yk} ${ox} ${oy})`;
+    const sides = elevatorVolume(iso, e => e.nx - e.ny > .05, e => (e.a[0] + e.b[0] - e.a[1] - e.b[1]) / 2, 6);
+    const cables = [5.9, 94.1].map(x => { const p = iso(x, 0, DEPTH / 2); return line([p, [p[0], -1300]], INK, 12) + line([p, [p[0], -1300]], '#72AFB8', 4); }).join('');
+    const cabin = sides + cables + `<path transform="${frontMatrix}" d="${pathOf(OUTLINE)}" fill="#0A1024"/>` + elevatorVariants('B_Elevator', art => `<g transform="${frontMatrix}">${art}</g>`);
+    const flash = `<path transform="${frontMatrix}" d="${pathOf(OUTLINE)}" fill="#FFFFFF"/>`;
+    const strip = (x0, x1, c) => rect(960 + x0, 0, x1 - x0, 1080, c);
+    const post = x => rect(x - 20, -20, 40, 1120, INK) + rect(x - 14, -20, 16, 1120, '#72AFB8') + rect(x + 2, -20, 12, 1120, '#2A3F63');
+    return g('B_ShaftWalls', rect(0, 0, 420, 1080, '#1F3A59') + rect(1500, 0, 420, 1080, '#1F3A59') + strip(-R, -R / 2, '#10152E') + strip(-R / 2, R / 2, '#15233F') + strip(R / 2, R, '#111B36')) + tileY('B_Panels', panels, H) + tileY('B_RingsBack', ringsBack, H)
+      + tileY('B_RockLeft', wall(-100, 420, H, 4, 11, TONES.mid, 71, 0), H) + tileY('B_RockRight', wall(1500, 2020, H, 4, 11, TONES.mid, 90, 0), H) + g('B_Posts', post(420) + post(1500))
+      + halo('B_CabinGlow', CLEAN, .45, 560) + g('B_Cabin', cabin) + g('B_CabinFlash', flash) + tileY('B_RingsFront', ringsFront, H);
+  },
+  update(set, s) {
+    const P = this.P, o = -mod(s.t * 430, P * 4), y = 540 + travelY(s) + shake(s.t);
+    for (const n of ['Panels', 'RingsBack', 'RingsFront', 'RockLeft', 'RockRight']) set(n, { y: o });
+    const near = Math.abs(mod(o + 234 - y + P / 2, P) - P / 2); // distance from the cabin to the closest front ring
+    set('Cabin', { x: 960, y }); set('CabinGlow', { x: 960, y }); set('CabinFlash', { x: 960, y, o: near < 45 ? .3 : near < 90 ? .12 : 0 });
+  },
+},
+{
+  id: 'C', name: 'C · Pozo en picada', N: 10, RATIO: 1.5,
+  desc: 'La cámara mira hacia el fondo y el pozo se abre alrededor del ascensor, visto desde arriba: las dos torres y el puente salen de extruir tu silueta con una profundidad estimada. Es la opción con más sensación de velocidad. El túnel es un mismo anillo octogonal repetido y escalado, así que requiere poco arte.',
+  build() {
+    const oct = (r, i) => { const a = (i + .5) / 8 * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r]; };
+    const ring = r => [...Array(8)].map((_, i) => oct(r, i)), m = TONES.metal, ri = 100 / this.RATIO;
+    const path = p => 'M' + p.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L') + 'Z';
+    let rings = '';
+    for (let n = 0; n < this.N; n++) {
+      let p = '';
+      for (let i = 0; i < 8; i++) {
+        const a = (i + 1) / 8 * Math.PI * 2, d = Math.cos(a) * .55 + Math.sin(a) * .7, A = oct(100, i), B = oct(100, i + 1), C = oct(ri, i + 1), D = oct(ri, i);
+        for (const [k, t] of ((n + i) % 2 ? [[A, B, D], [B, C, D]] : [[A, B, C], [A, C, D]]).entries()) p += poly(t, tone(TONES.near, d - .05 - k * .35), `stroke="${tone(TONES.near, d - .05 - k * .35)}" stroke-width=".3"`);
+        if ((i + n) % 2 === 0) {
+          const q = (u, r) => [mix(oct(r, i)[0], oct(r, i + 1)[0], u), mix(oct(r, i)[1], oct(r, i + 1)[1], u)];
+          p += poly([q(.22, 92), q(.78, 92), q(.78, 88), q(.22, 88)], n % 5 === 0 ? GLITCHED : CLEAN);
+        }
+      }
+      rings += g('C_Ring_' + n, p + poly(ring(100), 'none', `stroke="${INK}" stroke-width="2.2"`) + g('C_RingShade_' + n, `<path d="${path(ring(100))}${path(ring(ri).reverse())}" fill="#060A1C"/>`));
+    }
+    const around = (angles, f) => angles.map(a => `<g transform="rotate(${a})">${f(a)}</g>`).join('');
+    // Top view with perspective: the camera sits CAM units above the towers, so lower parts shrink toward the center.
+    const CAM = 130, k = 7.6, top = (x, y, z) => { const s = k * CAM / (CAM + y); return [(x - 50) * s, (z - DEPTH / 2) * s]; };
+    const cabin = elevatorVolume(top, e => e.nx * (50 - e.a[0]) + e.ny * (-CAM - e.a[1]) > 0, e => -(e.a[1] + e.b[1]), 7);
+    const rails = around([0, 180], () => poly([[30, -2], [1300, -66], [1300, 66], [30, 2]], INK) + poly([[30, -1.2], [1300, -44], [1300, 4], [30, .2]], '#72AFB8') + poly([[30, .2], [1300, 4], [1300, 44], [30, 1.2]], '#2A3F63'));
+    // Cables rise toward the camera, so they open outward from each tower.
+    const cable = [[5.9, 7], [5.9, DEPTH - 7], [94.1, 7], [94.1, DEPTH - 7]].map(([x, z]) => { const p = top(x, 0, z), f = 60, c = w => poly([[p[0], p[1] - w], [p[0], p[1] + w], [p[0] * f, (p[1] + w) * f], [p[0] * f, (p[1] - w) * f]], w > 4 ? INK : '#72AFB8'); return c(5) + c(2); }).join('');
+    return g('C_Background', rect(0, 0, 1920, 1080, '#060A1C')) + g('C_Rings', rings) + g('C_Rails', rails) + halo('C_BottomGlow', CLEAN, .75, 460) + g('C_Cabin', cabin) + g('C_Cable', cable);
+  },
+  update(set, s) {
+    const r = Math.sin(s.t * .5) * 5, x = 960 + shake(s.t);
+    set('Rings', { x: 960, y: 540, r }); set('Rails', { x: 960, y: 540, r });
+    for (let n = 0; n < this.N; n++) {
+      const k = mod(n + s.t * 1.9, this.N) - 2.6;
+      set('Ring_' + n, { s: this.RATIO ** k }); set('RingShade_' + n, { o: clamp((4.6 - k) / 6.2, 0, .9) });
+    }
+    const size = s.out ? Math.max(.02, 1 - easeInBack(s.out) * .98) : mix(5.5, 1, easeOut(s.in));
+    set('Cabin', { x, y: 540 + shake(s.t + 9), r, s: size }); set('Cable', { x, y: 540 + shake(s.t + 9), r, s: size });
+    set('BottomGlow', { x: 960, y: 540, s: .95 + Math.sin(s.t * 9) * .04 + s.out * .5 });
+  },
+},
+{
+  id: 'D', name: 'D · Núcleo del nodo', STATES: ['Clean', 'Intangible', 'Glitched'], ANGLES: [0, 90, 180, 270], angle: 0, // angle: one of ANGLES, or 'spin'
+  desc: 'El cristal como protagonista: la luz recorre sus facetas mientras la carcasa gira y la carga pasa de limpio a intangible y a glitcheado, con los colores de GlitchPalette. De paso, refuerza el código de colores del juego.',
+  build() {
+    const m = TONES.metal, o = ink(8), Q = Math.PI / 180;
+    const ramps = { Clean: ['#176A86', '#1E93A8', '#33C2CE', CLEAN], Intangible: ['#5F7A2A', '#93A83A', '#C8D655', INTANGIBLE], Glitched: ['#4E2590', '#7A38BC', '#AB55E2', GLITCHED] };
+    const k = 3.9, at = `transform="scale(${k}) translate(-50 -53)"`, stroke = (d, w) => `<path d="${d}" fill="none" ${ink(w)} stroke-linecap="round"/>`;
+    this.glints = {};
+    const core = this.ANGLES.map(a => {
+      const c = CRYSTALS[a], id = 'D_Crystal_' + a;
+      this.glints[a] = c.faces.map(([, p]) => Math.atan2(p.reduce((s, q) => s + q[1], 0) / p.length - 53, p.reduce((s, q) => s + q[0], 0) / p.length - 50));
+      return g(id, `<path d="${c.outline}" fill="${INK}" ${ink(3.4)}/>`
+        + this.STATES.map(n => g(id + '_' + n, `<path d="${c.outline}" fill="${ramps[n][1]}"/>` + c.faces.map(([t, p]) => poly(p, ramps[n][t], `stroke="${ramps[n][t]}" stroke-width=".3"`)).join(''))).join('')
+        + g(id + '_Lights', c.faces.map(([, p], i) => poly(p, '#FFFFFF', `id="${id}_Light_${i}"`)).join(''))
+        + g(id + '_Lines', stroke(c.edges, .55) + stroke(c.depth, 1.1) + stroke(c.outline, 1.8)), at);
+    }).join('');
+    const arc = (r0, r1, a0, a1, n) => {
+      const side = r => [...Array(n + 1)].map((_, i) => { const a = mix(a0, a1, i / n) * Q; return [Math.cos(a) * r, Math.sin(a) * r]; });
+      return [...side(r1), ...side(r0).reverse()];
+    };
+    const shell = [0, 1, 2].map(k => {
+      const c = k * 120;
+      return poly(arc(270, 334, c - 42, c + 42, 4), m[2], o) + [0, 1, 2, 3].map(i => face(arc(276, 302, c - 42 + i * 21, c - 21 + i * 21, 1), m[[3, 4, 3, 1][(i + k) % 4]])).join('') + poly(arc(314, 324, c - 20, c + 20, 2), CLEAN);
+    }).join('');
+    const orbit = [...Array(24)].map((_, i) => poly(arc(404, i % 6 ? 412 : 428, i * 15 - 5, i * 15 + 4, 1), i % 6 ? '#3F6C86' : CYAN)).join('');
+    const claw = poly([[372, -54], [470, -86], [560, -60], [560, 60], [470, 86], [372, 54], [400, 0]], m[2], o) + face([[376, -50], [470, -80], [554, -56], [554, -6], [404, -2]], m[3]) + rect(452, -14, 78, 28, INK) + rect(460, -7, 62, 14, CLEAN);
+    const circuits = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => [0, 1, 2].map(i => line([[960 + x * 430, 540 + y * (70 + i * 26)], [960 + x * (560 + i * 60), 540 + y * (190 + i * 40)], [960 + x * 1000, 540 + y * (190 + i * 40)]], '#1F4E66', 6)).join('')).join('');
+    const pulses = [0, 1, 2, 3].map(i => g('D_Pulse_' + i, rect(-46, -5, 92, 10, CLEAN))).join('');
+    const shards = [...Array(10)].map((_, i) => g('D_Shard_' + i, poly([[-14, 10], [0, -16], [15, 9]], [CLEAN, '#3F8592', GLITCHED][i % 3], ink(4)))).join('');
+    return g('D_Background', `<g transform="translate(0 -90)">${wall(-80, 2000, 1260, 12, 8, TONES.far, 8, 0)}</g>`) + g('D_Circuits', circuits) + g('D_Pulses', pulses)
+      + this.STATES.map((k, i) => halo('D_Glow_' + k, [CLEAN, INTANGIBLE, GLITCHED][i], .5, 560)).join('')
+      + g('D_Orbit', orbit) + g('D_Shards', shards) + g('D_Shell', shell) + g('D_ClawLeft', `<g transform="scale(-1 1)">${claw}</g>`) + g('D_ClawRight', claw) + g('D_Core', core);
+  },
+  update(set, s, hide) {
+    const step = mod(s.t / 1.2, 3), st = Math.floor(step), fr = step - st, k = easeOut(s.in), x = easeInBack(s.out);
+    const flick = fr < .16 && Math.floor(fr * 50) % 2 === 1, show = flick ? (st + 2) % 3 : st; // hard flicker on each charge change
+    this.STATES.forEach((n, i) => {
+      set('Glow_' + n, { x: 960, y: 540, o: i === show ? k * (1 - s.out) : 0, s: .95 + .08 * Math.sin(s.t * 4) });
+    });
+    const turn = Math.floor(s.t / 1.2) - (flick ? 1 : 0), angle = this.angle === 'spin' ? this.ANGLES[mod(turn, 4)] : this.angle; // spin: one view per charge change
+    for (const a of this.ANGLES) hide('Crystal_' + a, a !== angle);
+    this.STATES.forEach((n, i) => hide('Crystal_' + angle + '_' + n, i !== show));
+    this.glints[angle].forEach((q, i) => { const c = Math.cos(q - s.t * 2.2); set('Crystal_' + angle + '_Light_' + i, { o: c > .8 ? .24 : c > .35 ? .1 : 0 }); });
+    set('Core', { x: 960 + (flick ? 9 : 0), y: 540 + Math.sin(s.t * 2.5) * 6, s: Math.max(0, k * (1 - x)) * (1 + (1 - clamp(fr * 5)) * .07) });
+    set('Shell', { x: 960, y: 540, r: s.t * 40 + smooth(clamp(fr / .3)) * 60 + st * 60, s: mix(2.6, 1, k) + x * 2 });
+    set('Orbit', { x: 960, y: 540, r: -s.t * 14, s: mix(1.9, 1, k) + x * 1.4 });
+    set('ClawLeft', { x: 960 - (1 - k + x) * 700, y: 540 }); set('ClawRight', { x: 960 + (1 - k + x) * 700, y: 540 });
+    for (let i = 0; i < 4; i++) {
+      const p = mod(s.t * .9 + i * .25, 1);
+      set('Pulse_' + i, { x: 960 + (i % 2 ? 1 : -1) * mix(1000, 610, p), y: 540 + (i > 1 ? 1 : -1) * 190, o: p > .92 ? 0 : 1 });
+    }
+    for (let i = 0; i < 10; i++) {
+      const q = i * .628 + s.t * .35, r = 470 + (i % 4) * 55 + (1 - k) * 600 + x * 800;
+      set('Shard_' + i, { x: 960 + Math.cos(q) * r * 1.2, y: 540 + Math.sin(q) * r * .72, r: s.t * 50 + i * 40, s: .8 + (i % 3) * .4 });
+    }
+  },
+},
+{
+  id: 'E', name: 'E · Ciclo glitch', ANCHORS: [[560, 560], [1360, 560]], CYCLE: 2.4,
+  desc: 'La mecánica del juego como loop: un bloque se desintegra en triángulos, cruza el vacío y se reintegra en el otro anclaje. Es la opción más propia de The Last Engineer.',
+  build() {
+    const w = 160, d = 80, h = 176, r = rng(5), m = TONES.metal, o = ink(8);
+    this.shards = [];
+    const faces = [ // origin, u axis, v axis, clean tones, glitched tones
+      [[0, -h / 2 - d], [w, d], [-w, d], ['#B9ECE8', '#8FDCDC'], ['#EBC0FF', '#D678FF']],
+      [[-w, -h / 2], [w, d], [0, h], ['#4FA3AE', '#3F8592'], ['#A050DC', '#7F3CC0']],
+      [[0, -h / 2 + d], [w, -d], [0, h], ['#2A5070', '#223B62'], ['#54289A', '#42207C']],
+    ];
+    let block = '', rocks = '';
+    for (const [c0, u, v, clean, glitched] of faces) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      const q = (a, b) => [c0[0] + (u[0] * a + v[0] * b) / 2, c0[1] + (u[1] * a + v[1] * b) / 2];
+      [[q(i, j), q(i + 1, j), q(i + 1, j + 1)], [q(i, j), q(i + 1, j + 1), q(i, j + 1)]].forEach((t, k) => {
+        const x = (t[0][0] + t[1][0] + t[2][0]) / 3, y = (t[0][1] + t[1][1] + t[2][1]) / 3, n = this.shards.length, local = t.map(p => [p[0] - x, p[1] - y]);
+        this.shards.push({ x, y, side: x / w, d: r(), dx: (r() - .5) * 300, dy: (r() - .5) * 300, rot: (r() - .5) * 560, far: r() * Math.PI * 2 });
+        block += g('E_Shard_' + n, poly(local, clean[k], ink(3)) + g('E_ShardGlitch_' + n, poly(local, glitched[k], ink(3))));
+      });
+    }
+    const hex = [[0, -h / 2 - d], [w, -h / 2], [w, h / 2], [0, h / 2 + d], [-w, h / 2], [-w, -h / 2], [0, -h / 2 - d]], dash = 'stroke-dasharray="26 18"';
+    const ghost = i => g('E_Ghost_' + i, line(hex, GLITCHED, 5, dash) + line([[-w, -h / 2], [0, -h / 2 + d], [w, -h / 2]], GLITCHED, 5, dash) + line([[0, -h / 2 + d], [0, h / 2 + d]], GLITCHED, 5, dash));
+    const pad = (i, seed) => g('E_Anchor_' + i, island(0, 50, 660, seed, TONES.near.slice(0, 4))
+      + poly([[-218, 37], [0, 146], [0, 176], [-218, 67]], m[2], o) + poly([[218, 37], [0, 146], [0, 176], [218, 67]], m[1], o) + poly([[0, -72], [218, 37], [0, 146], [-218, 37]], m[3], o) + poly([[0, -50], [176, 37], [0, 124], [-176, 37]], m[0], o)
+      + g('E_AnchorLight_' + i, line([[0, -50], [176, 37], [0, 124], [-176, 37], [0, -50]], CLEAN, 8)));
+    const slices = [...Array(7)].map((_, i) => g('E_Slice_' + i, rect(-160, -4, 320, i % 2 ? 6 : 14, i % 3 ? GLITCHED : CLEAN))).join('');
+    const q = rng(77);
+    for (let i = 0; i < 9; i++) rocks += rock(60 + i * 225 + q() * 80, 110 + q() * 140 + (i % 2) * 760, 60 + q() * 80, 300 + i, ['#0D1529', '#101E34', '#13283F', '#1A3550']);
+    return g('E_Background', `<g transform="translate(0 -110)">${wall(-80, 2000, 1300, 11, 7, ['#090B1C', '#0B1024', '#0D162B', '#0F1C33'], 19, 0)}</g>`) + g('E_RocksBack', rocks)
+      + halo('E_Glow', GLITCHED, .42, 620, 460) + pad(0, 61) + pad(1, 64) + ghost(0) + ghost(1) + g('E_Slices', slices) + g('E_Block', block);
+  },
+  update(set, s) {
+    const c = s.t / this.CYCLE, n = Math.floor(c), p = clamp((c - n - .18) / .64), fromI = mod(n, 2), toI = 1 - fromI, A = this.ANCHORS, dir = toI ? 1 : -1;
+    const inv = 1 - easeOut(s.in), out = easeInBack(s.out), bob = i => A[i][1] + Math.sin(s.t * 1.6 + i * 2) * 8;
+    const away = (inv + out) * 1500;
+    let sum = 0;
+    this.shards.forEach((q, i) => {
+      const lead = (1 - q.side * dir) / 4 + q.d * .18, u = smooth(clamp(p * 1.68 - lead)), b = Math.sin(u * Math.PI); // leading side leaves first
+      const x = mix(A[fromI][0], A[toI][0], u);
+      sum += x / this.shards.length;
+      set('Shard_' + i, { x: x + q.x + b * q.dx + Math.cos(q.far) * away, y: mix(bob(fromI), bob(toI), u) + q.y + b * (q.dy - 210) + Math.sin(q.far) * away, r: (b + inv + out) * q.rot, s: 1 - b * .3 });
+      set('ShardGlitch_' + i, { o: b > .12 || inv > .04 || Math.abs(out) > .04 ? 1 : 0 });
+    });
+    for (let i = 0; i < 2; i++) {
+      const isTo = toI === i;
+      set('Anchor_' + i, { x: A[i][0] + (i ? 1 : -1) * (inv + Math.max(0, out)) * 1000, y: bob(i) + 131 });
+      set('AnchorLight_' + i, { o: (isTo ? p > .92 : p < .08) ? 1 : .3 });
+      set('Ghost_' + i, { x: A[i][0], y: bob(i), o: isTo && p > .02 && p < .85 && !s.out && s.in === 1 ? (Math.floor(s.t * 14) % 5 ? .85 : .25) : 0 });
+    }
+    set('Glow', { x: sum, y: 480, o: .35 + Math.sin(p * Math.PI) * .65 }); set('RocksBack', { y: Math.sin(s.t * .8) * 14 });
+    for (let i = 0; i < 7; i++) {
+      const r = rng(Math.floor(s.t * 11) + i * 1300);
+      set('Slice_' + i, { x: sum + (r() - .5) * 900, y: 420 + (r() - .5) * 520, sx: .3 + r() * 1.1, sy: 1, o: p > .08 && p < .92 && r() > .45 ? .8 : 0 });
+    }
+  },
+},
+{
+  id: 'F', name: 'F · Plataforma en tránsito', W: 2400,
+  desc: 'El ingeniero viaja de un nivel a otro sobre una plataforma, entre islas low-poly y un planeta facetado. Es la más narrativa y reemplaza el descenso del ascensor por un viaje horizontal.',
+  build() {
+    const W = this.W, r = rng(12), m = TONES.metal, o = ink(8);
+    let stars = '', far = '', mid = '', rocks = '', planet = '';
+    for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * 1000, k = 2 + r() * 5; stars += poly([[x, y - k], [x + k, y], [x, y + k], [x - k, y]], i % 9 ? '#5C7FA8' : GLITCHED); }
+    [[160, 420, 300], [720, 300, 210], [1180, 520, 340], [1720, 360, 250], [2160, 600, 300]].forEach(([x, y, w], i) => { far += island(x, y, w, 100 + i, ['#12183A', '#161F45', '#1A2A50', '#22406A']); });
+    [[300, 800, 520], [1060, 240, 360], [1500, 850, 600], [2200, 270, 420]].forEach(([x, y, w], i) => {
+      mid += island(x, y, w, 130 + i, TONES.mid, '#4FB3BC')
+        + poly([[x - 60, y + 4], [x - 48, y - 150], [x - 10, y - 178], [x - 4, y + 14]], '#3F8592', ink(7)) + poly([[x - 4, y + 14], [x - 10, y - 178], [x + 26, y - 140], [x + 34, y + 2]], '#1A2245', ink(7)) + rect(x - 40, y - 110, 18, 46, i % 2 ? GLITCHED : CLEAN);
+    });
+    [[260, 1120, 230], [1100, 1150, 190], [1900, 1110, 250], [760, -50, 170], [1640, -70, 200]].forEach(([x, y, q], i) => { rocks += rock(x, y, q, 160 + i, ['#080A1A', '#0C1024', '#111A33', '#16253F']); });
+    const pt = ['#171638', '#23245A', '#333B7E', '#4C66A6', '#7FA5CF'];
+    const at = (i, k) => { const a = (i + k * .5) / 12 * Math.PI * 2, R = [330, 230, 110][k]; return [Math.cos(a) * R - k * 18, Math.sin(a) * R - k * 22]; };
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 12; i++) {
+      const a = (i + .5) / 12 * Math.PI * 2, d = (-Math.cos(a) * .6 - Math.sin(a) * .7) * (1 - k * .35) + k * .15;
+      planet += face([at(i, k), at(i + 1, k), at(i, k + 1)], tone(pt, d)) + face([at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], tone(pt, d - .22));
+    }
+    planet += face([...Array(12)].map((_, i) => at(i, 2)), pt[3]) + [6, 9].map(i => face([at(i, 2), at(i + 3, 2), [-36, -44]], pt[4])).join('');
+    const plat = poly([[-120, 98], [0, 134], [120, 98], [60, 168], [-60, 168]], m[1], o) + rect(-34, 150, 68, 12, CLEAN)
+      + poly([[-250, 0], [0, 84], [0, 132], [-210, 60]], m[2], o) + poly([[250, 0], [0, 84], [0, 132], [210, 60]], m[0], o) + poly([[-160, 58], [-60, 92], [-60, 102], [-154, 70]], CLEAN) + poly([[60, 92], [160, 58], [154, 70], [60, 102]], GLITCHED)
+      + poly([[0, -84], [250, 0], [0, 84], [-250, 0]], m[3], o) + poly([[0, -60], [180, 0], [0, 60], [-180, 0]], m[2], o) + line([[0, -42], [126, 0], [0, 42], [-126, 0], [0, -42]], CLEAN, 7);
+    const trails = [0, 1, 2, 3, 4].map(i => g('F_Trail_' + i, poly([[0, -5], [-300, 0], [0, 5]], i % 2 ? GLITCHED : CLEAN))).join('');
+    return g('F_Background', rect(0, 0, 1920, 1080, '#0A0C22') + poly([[0, 760], [420, 690], [980, 770], [1500, 680], [1920, 750], [1920, 1080], [0, 1080]], '#0E1430') + poly([[0, 900], [560, 840], [1180, 910], [1920, 850], [1920, 1080], [0, 1080]], '#121C3C'))
+      + tileX('F_Stars', stars, W) + g('F_Planet', planet) + tileX('F_IslandsFar', far, W) + tileX('F_IslandsMid', mid, W) + g('F_Trails', trails)
+      + halo('F_PlatformGlow', CLEAN, .5, 480, 300) + g('F_Platform', plat) + g('F_Engineer', engineer()) + tileX('F_RocksFront', rocks, W);
+  },
+  update(set, s) {
+    const left = v => ({ x: -mod(s.t * v, this.W) }), x = 960 - (1 - easeOut(s.in)) * 1400 + easeInBack(s.out) * 1400, y = 640 + Math.sin(s.t * 2.2) * 12, r = Math.sin(s.t * 1.7) * 1.2;
+    set('Stars', left(24)); set('IslandsFar', left(110)); set('IslandsMid', left(330)); set('RocksFront', left(1100)); set('Planet', { x: 1440, y: 330 });
+    set('Platform', { x, y, r }); set('PlatformGlow', { x, y: y + 60 }); set('Engineer', { x: x - 4, y: y + 12, r, s: 1.45 });
+    for (let i = 0; i < 5; i++) { const d = mod(s.t * 620 + i * 130, 520); set('Trail_' + i, { x: x - 200 - d, y: y - 20 + i * 26, sx: .5 + (i % 3) * .3, sy: 1, o: 1 - d / 520 }); }
+  },
+}];
+
+// ---------- Player ----------
+// Timing of the real flow (LevelLoader + animator) when the scene loads fast: enter, idle, exit; the fade covers the first and last second.
+const SEQ = { enterEnd: 1.83, exitStart: 3.17, end: 5, fade: 1 };
+const $ = id => document.getElementById(id);
+
+function mount(option, host) {
+  host.innerHTML = `<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${option.name}">${option.build()}</svg>`;
+  const svg = host.firstElementChild, nodes = new Map();
+  svg.querySelectorAll('[id]').forEach(n => nodes.set(n.id, n));
+  const set = (name, { x = 0, y = 0, r = 0, s = 1, sx = s, sy = s, o }) => {
+    const n = nodes.get(option.id + '_' + name);
+    n.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${r.toFixed(2)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)})`);
+    if (o !== undefined) n.setAttribute('opacity', o.toFixed(3));
+  };
+  const hide = (name, hidden) => nodes.get(option.id + '_' + name).setAttribute('display', hidden ? 'none' : 'inline');
+  return { option, svg, home: host, render: s => option.update(set, s, hide) };
+}
+
+const views = OPTIONS.map(o => {
+  const b = document.createElement('button');
+  b.innerHTML = `<div class="screen"></div><p class="cap">${o.name}</p><p class="desc">${o.desc}</p>`;
+  b.onclick = () => { location.hash = o.id; };
+  $('gallery').append(b);
+  return mount(o, b.querySelector('.screen'));
+});
+
+const state = { current: null, mode: 'loop', playing: true, time: 0, last: 0 };
+
+function draw() {
+  const fade = $('stage').querySelector('.fade'), seq = state.current && state.mode === 'seq', q = seq ? Math.min(state.time, SEQ.end) : state.time;
+  if (seq) {
+    state.current.render({ t: q, in: clamp(q / SEQ.enterEnd), out: clamp((q - SEQ.exitStart) / (SEQ.end - SEQ.exitStart)) });
+    fade.style.opacity = Math.max(1 - q / SEQ.fade, (q - SEQ.end + SEQ.fade) / SEQ.fade, 0);
+    $('scrub').value = q;
+  } else {
+    for (const v of state.current ? [state.current] : views) v.render({ t: q, in: 1, out: 0 });
+    fade.style.opacity = 0;
+  }
+  $('clock').textContent = q.toFixed(2) + ' s';
+}
+function tick(now) {
+  const dt = Math.min(.1, (now - state.last) / 1000);
+  state.last = now;
+  if (state.playing) {
+    state.time += dt;
+    if (state.mode === 'seq' && state.current && state.time > SEQ.end) state.time = 0;
+    draw();
+  }
+  requestAnimationFrame(tick);
+}
+function setPlaying(v) { state.playing = v; $('play').textContent = v ? 'Pausar' : 'Reproducir'; }
+function setMode(mode) {
+  state.mode = mode; state.time = 0;
+  $('mode-loop').setAttribute('aria-pressed', mode === 'loop'); $('mode-seq').setAttribute('aria-pressed', mode === 'seq');
+  $('track').style.visibility = mode === 'seq' ? 'visible' : 'hidden';
+  draw();
+}
+function listLayers(view) {
+  $('layers').innerHTML = '';
+  [...view.svg.children].reverse().forEach(n => {
+    const li = document.createElement('li');
+    li.innerHTML = `<label><input type="checkbox" checked>${n.id}</label>`;
+    li.querySelector('input').onchange = e => { n.style.display = e.target.checked ? '' : 'none'; };
+    li.onmouseenter = () => { n.classList.add('hl'); view.svg.classList.add('dim'); };
+    li.onmouseleave = () => { n.classList.remove('hl'); view.svg.classList.remove('dim'); };
+    $('layers').append(li);
+  });
+}
+// The option's SVG moves between its thumbnail and the stage, so ids stay unique in the document.
+function route() {
+  const prev = state.current;
+  if (prev) {
+    [...prev.svg.children].forEach(n => { n.style.display = ''; n.classList.remove('hl'); });
+    prev.svg.classList.remove('dim'); prev.home.append(prev.svg);
+  }
+  const view = state.current = views.find(v => v.option.id === location.hash.slice(1)) || null;
+  $('gallery').hidden = !!view;
+  $('variants').hidden = !!view && !view.svg.querySelector('.v-simple'); // only where the front face is visible
+  $('angles').hidden = !view || !view.option.ANGLES;
+  $('detail').hidden = $('back').hidden = $('controls').hidden = !view;
+  if (view) {
+    $('stage').prepend(view.svg); listLayers(view);
+    $('d-name').textContent = view.option.name; $('d-desc').textContent = view.option.desc;
+  }
+  setMode(state.mode);
+}
+$('back').onclick = () => { location.hash = ''; };
+$('play').onclick = () => setPlaying(!state.playing);
+$('mode-loop').onclick = () => setMode('loop');
+$('mode-seq').onclick = () => setMode('seq');
+for (const v of ['grilles', 'simple']) $('v-' + v).onclick = () => {
+  document.body.classList.toggle('simple', v === 'simple');
+  $('v-grilles').setAttribute('aria-pressed', v === 'grilles'); $('v-simple').setAttribute('aria-pressed', v === 'simple');
+};
+const crystal = OPTIONS.find(o => o.ANGLES);
+for (const a of [...crystal.ANGLES, 'spin']) {
+  const b = document.createElement('button');
+  b.textContent = a === 'spin' ? 'Giro' : a + '°';
+  b.title = a === 'spin' ? 'Cambia de vista con cada cambio de carga' : `cristal_gigante_lineas_y${a}.svg`;
+  b.setAttribute('aria-pressed', a === crystal.angle);
+  b.onclick = () => { crystal.angle = a; for (const n of $('angles').children) n.setAttribute('aria-pressed', n === b); draw(); };
+  $('angles').append(b, ' ');
+}
+$('full').onclick = () => $('stage').requestFullscreen();
+$('scrub').oninput = e => { setPlaying(false); state.time = Number(e.target.value); draw(); };
+$('phases').innerHTML = [['Entrada', SEQ.enterEnd], ['Loop', SEQ.exitStart - SEQ.enterEnd], ['Salida', SEQ.end - SEQ.exitStart]].map(([n, d]) => `<span style="flex:${d}">${n}</span>`).join('');
+addEventListener('hashchange', route);
+addEventListener('keydown', e => {
+  if (e.key === ' ' && !e.target.matches('input, button')) { e.preventDefault(); setPlaying(!state.playing); }
+  else if (e.key === 'Escape' && !document.fullscreenElement) location.hash = '';
+  else if (e.key >= '1' && e.key <= '6') location.hash = OPTIONS[e.key - 1].id;
+});
+setPlaying(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+route();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
