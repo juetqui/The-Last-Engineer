@@ -7,6 +7,7 @@ public class UIButtonsManager : MonoBehaviour
     public static UIButtonsManager Instance;
     
     [SerializeField] private AudioClip openMenuSound;
+    [SerializeField] private AudioClip closeMenuSound;
     [SerializeField] private AudioClip buttonUpSound;
     [SerializeField] private AudioClip buttonDownSound;
     [SerializeField] private AudioClip clickSound;
@@ -18,7 +19,8 @@ public class UIButtonsManager : MonoBehaviour
         ButtonUp,
         ButtonDown,
         ButtonClick,
-        MenuBtn
+        MenuBtn,
+        MenuClose
     }
 
     private void Awake()
@@ -42,6 +44,7 @@ public class UIButtonsManager : MonoBehaviour
     private AudioClip TargetSound(ButtonType buttonType) => buttonType switch
     {
         ButtonType.MenuBtn => openMenuSound,
+        ButtonType.MenuClose => closeMenuSound,
         ButtonType.ButtonUp => buttonUpSound,
         ButtonType.ButtonDown => buttonDownSound,
         ButtonType.ButtonClick => clickSound,
@@ -76,5 +79,10 @@ public class UIButtonsManager : MonoBehaviour
     public void PlaySoundOpenMenu() 
     {
         PlayTargetSound(ButtonType.MenuBtn);
+    }
+
+    public void PlaySoundCloseMenu() 
+    {
+        PlayTargetSound(ButtonType.MenuClose);
     }
 }

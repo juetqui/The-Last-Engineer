@@ -43,6 +43,14 @@ public class InputManager : MonoBehaviour
     private Gamepad _gamepad = default;
 
     private ActionMaps _lastActionMap = default;
+    private ActionMaps _currentActionMap = default;
+
+    /// <summary>The requested map; while a scene loads it is applied once the load finishes.</summary>
+    public ActionMaps CurrentActionMap => _currentActionMap;
+
+    // While a scene loads every map is off; map changes requested meanwhile are applied when it finishes.
+    private bool _isHeldByLoading = false;
+    private LevelLoader _levelLoader = default;
 
     public Action OnInputsEnabled = delegate { };
     public Action OnInputsDisabled = delegate { };
@@ -57,6 +65,7 @@ public class InputManager : MonoBehaviour
         playerInputs = new PlayerInputs();
         playerInput = GetComponent<PlayerInput>();
         _lastActionMap = ActionMaps.Player;
+        _currentActionMap = ActionMaps.Player;
 
         if (_deviceDetector != null)
             _deviceDetector.Initialize();
@@ -64,8 +73,12 @@ public class InputManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (_deviceDetector != null)
-            _deviceDetector.Dispose();
+        // LevelLoader survives scene changes: a stale subscription would point to a destroyed manager.
+        if (_levelLoader != null)
+        {
+            _levelLoader.LoadingStarted -= HoldInputs;
+            _levelLoader.LoadingFinished -= ReleaseInputs;
+        }
 
         // Motor speeds live on the device, not in the scene: without this a rumble running when the
         // scene unloads or Play Mode stops keeps going. Unconditional, because StopRumble bails out
@@ -75,7 +88,9 @@ public class InputManager : MonoBehaviour
 
     public void OnEnable()
     {
-        playerInputs.Player.Enable();
+        // The manager of a scene that is still fading in starts held.
+        _isHeldByLoading = LevelLoader.Instance != null && LevelLoader.Instance.IsLoading;
+        if (!_isHeldByLoading) playerInputs.Player.Enable();
 
         moveInput = playerInputs.Player.Move;
         rotateInput = playerInputs.Player.Rotate;
@@ -98,7 +113,7 @@ public class InputManager : MonoBehaviour
         resetRot = playerInputs.UI.ResetRotation;
         cancelInput = playerInputs.UI.Cancel;
 
-        OnInputsEnabled?.Invoke();
+        if (!_isHeldByLoading) OnInputsEnabled?.Invoke();
     }
 
     public void OnDisable()
@@ -109,6 +124,36 @@ public class InputManager : MonoBehaviour
 
     private void Start()
     {
+        // Start and not OnEnable: in the first scene the loader's Awake may not have run by then.
+        _levelLoader = LevelLoader.Instance;
+        if (_levelLoader != null)
+        {
+            _levelLoader.LoadingStarted += HoldInputs;
+            _levelLoader.LoadingFinished += ReleaseInputs;
+        }
+
+        if (!_isHeldByLoading) OnInputsEnabled?.Invoke();
+    }
+
+    private void HoldInputs()
+    {
+        if (_isHeldByLoading) return;
+
+        _isHeldByLoading = true;
+        playerInputs.Player.Disable();
+        playerInputs.UI.Disable();
+        playerInputs.PauseUI.Disable();
+        OnInputsDisabled?.Invoke();
+    }
+
+    private void ReleaseInputs()
+    {
+        if (!_isHeldByLoading) return;
+
+        _isHeldByLoading = false;
+        if (!isActiveAndEnabled) return;
+
+        UpdateActionMap(_currentActionMap);
         OnInputsEnabled?.Invoke();
     }
 
@@ -121,6 +166,9 @@ public class InputManager : MonoBehaviour
     {
         if (newActionMap != ActionMaps.PauseUI)
             _lastActionMap = newActionMap;
+
+        _currentActionMap = newActionMap;
+        if (_isHeldByLoading) return;
 
         playerInput.SwitchCurrentActionMap(newActionMap.ToString());
 

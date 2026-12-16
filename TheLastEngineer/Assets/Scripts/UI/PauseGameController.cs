@@ -62,8 +62,6 @@ public class PauseGameController : MonoBehaviour
         _scaleTween.SnapHidden(_menuPanel);
         _navigator.Reset(_pausePanel);
 
-        Cursor.visible = false;
-        Cursor.lockState = CursorLockMode.Locked;
         EventSystem.current.firstSelectedGameObject = null;
 
         _optionsPanel.BackRequested += OnOptionsBack;
@@ -92,9 +90,28 @@ public class PauseGameController : MonoBehaviour
         // Every input waits for the running transition, scale or panel fade.
         if (_isTransitioning || _navigator.IsTransitioning) return;
 
+        if (!_isPaused && IsInspectionCancel(context)) return;
+
         if (!_isPaused) PauseGame();
         else if (IsInOptions) ShowPausePanel();
-        else ResumeGame();
+        else
+        {
+            // Only here, not in ResumeGame: the Resume button already plays its own click on the same AudioSource.
+            if (UIButtonsManager.Instance != null) UIButtonsManager.Instance.PlaySoundCloseMenu();
+            ResumeGame();
+        }
+    }
+
+    // Esc is both cancel and pause in the UI map, in no guaranteed order: the press that closes an inspection must not pause too.
+    private static bool IsInspectionCancel(InputAction.CallbackContext context)
+    {
+        GamepadCursor cursor = GamepadCursor.Instance;
+        return context.control.device is Keyboard && cursor != null && (cursor.IsInspecting || cursor.EndedInspectionThisFrame);
+    }
+
+    private static void SetInspectionCursorSuspended(bool suspended)
+    {
+        if (GamepadCursor.Instance != null) GamepadCursor.Instance.SetSuspended(suspended);
     }
 
     private void PauseGame()
@@ -104,9 +121,6 @@ public class PauseGameController : MonoBehaviour
         _isPaused = true;
         _isTransitioning = true;
         ApplyPausedState();
-
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
 
         if (_menuPanel == null) HandleShown();
         else _scaleTween.Show(_menuPanel, _onShown);
@@ -160,21 +174,6 @@ public class PauseGameController : MonoBehaviour
         _isTransitioning = false;
         _isPaused = false;
         ApplyResumedState();
-        RestoreCursor();
-    }
-
-    // Si se pausó en medio de una inspección, el cursor tiene que volver libre; bloquearlo
-    // siempre congela <Mouse>/position y corta la rotación/raycast del minijuego.
-    private void RestoreCursor()
-    {
-        if (GamepadCursor.Instance != null && GamepadCursor.Instance.IsInspecting)
-        {
-            GamepadCursor.Instance.SetInspectionMode(true);
-            return;
-        }
-
-        Cursor.visible = false;
-        Cursor.lockState = CursorLockMode.Locked;
     }
 
     public void RestartLevel()
@@ -207,6 +206,7 @@ public class PauseGameController : MonoBehaviour
         Time.timeScale = 0.0f;
         _canvas.enabled = true;
         PauseChanged?.Invoke(true);
+        SetInspectionCursorSuspended(true);
 
         // Opens on the pause panel, locked until the menu has finished scaling in.
         _navigator.Reset(_pausePanel);
@@ -219,6 +219,7 @@ public class PauseGameController : MonoBehaviour
         Time.timeScale = 1.0f;
         _canvas.enabled = false;
         PauseChanged?.Invoke(false);
+        SetInspectionCursorSuspended(false);
 
         _navigator.Reset(_pausePanel);
         EventSystem.current.firstSelectedGameObject = null;

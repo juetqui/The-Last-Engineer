@@ -2,6 +2,7 @@ using System;
 using PrimeTween;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using System.Threading.Tasks;
 using UnityEngine.SceneManagement;
 
@@ -32,8 +33,15 @@ public class LevelLoader : MonoBehaviour
     private bool _isLoading;
     private bool _isDestroyed;
     private AsyncOperation _asyncScene;
+    private BaseInputModule _blockedUIModule;
 
     public Action OnLoading;
+
+    /// <summary>Raised as soon as a load is requested, before the fade to black. Player input is held from here.</summary>
+    public event Action LoadingStarted;
+
+    /// <summary>Raised once the new scene has faded in (or the loader is destroyed mid-load). Player input comes back here.</summary>
+    public event Action LoadingFinished;
 
     /// <summary>Full-screen fade image of the loader that survives scene changes; read it when needed, don't cache it.</summary>
     public Image FadePanel => loadingFade;
@@ -71,6 +79,7 @@ public class LevelLoader : MonoBehaviour
         // Si nos destruyen a mitad de una carga, liberamos la escena pendiente
         // para que no quede trabada esperando el allowSceneActivation.
         if (_asyncScene != null) _asyncScene.allowSceneActivation = true;
+        if (_isLoading) FinishLoading();
 
         if (Instance == this) Instance = null;
     }
@@ -111,6 +120,9 @@ public class LevelLoader : MonoBehaviour
         while (!_isDestroyed && !_asyncScene.isDone) await Task.Yield();
         if (_isDestroyed) return;
 
+        // The new scene brings its own EventSystem.
+        BlockUIInput();
+
         loadingAnimator.SetActive(false);
 
         _asyncScene = null;
@@ -120,12 +132,49 @@ public class LevelLoader : MonoBehaviour
     {
         if (_isLoading) return;
 
+        // Checked before holding the input: a load that can't start would never give it back.
+        if (!Application.CanStreamedLevelBeLoaded(scene))
+        {
+            Debug.LogError($"{nameof(LevelLoader)}: scene '{scene}' can't be loaded; check its name and the Build Profiles scene list.", this);
+            return;
+        }
+
         SetFade(scene);
+    }
+
+    private void BeginLoading()
+    {
+        _isLoading = true;
+        BlockUIInput();
+        LoadingStarted?.Invoke();
+    }
+
+    private void FinishLoading()
+    {
+        _isLoading = false;
+        ReleaseUIInput();
+        LoadingFinished?.Invoke();
+    }
+
+    // The module and not the EventSystem: disabling the latter leaves EventSystem.current null for the menus.
+    private void BlockUIInput()
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null || !eventSystem.TryGetComponent(out BaseInputModule module) || !module.enabled) return;
+
+        _blockedUIModule = module;
+        _blockedUIModule.enabled = false;
+    }
+
+    private void ReleaseUIInput()
+    {
+        if (_blockedUIModule != null) _blockedUIModule.enabled = true;
+        _blockedUIModule = null;
     }
 
     private async void SetFade(string scene)
     {
-        _isLoading = true;
+        BeginLoading();
 
         await Tween.Alpha(loadingFade, 1f, fadeDuration, useUnscaledTime: true);
         if (_isDestroyed) return;
@@ -141,7 +190,7 @@ public class LevelLoader : MonoBehaviour
         await Tween.Alpha(loadingFade, 0f, fadeDuration, useUnscaledTime: true);
         if (_isDestroyed) return;
 
-        _isLoading = false;
+        FinishLoading();
     }
 
     public void PerformDebug() => SetScene(debugScene);

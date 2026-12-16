@@ -54,8 +54,18 @@ public class InputHandler : MonoBehaviour
     private void Start()
     {
         _inputManager = InputManager.Instance;
+        if (_inputManager != null) _inputManager.OnInputsDisabled += StopMovement;
         EnableInputs();
     }
+
+    private void OnDestroy()
+    {
+        if (_inputManager != null) _inputManager.OnInputsDisabled -= StopMovement;
+    }
+
+    // Update stops reporting movement while the Player map is off: without this the last direction
+    // would keep moving the player.
+    private void StopMovement() => OnMove?.Invoke(Vector2.zero);
 
     public void EnableInputs()
     {

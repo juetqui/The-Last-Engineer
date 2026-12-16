@@ -21,6 +21,14 @@ public static class OptionsRules
     public const float MaxSensitivity = 2f;
     public const float DefaultSensitivity = 1f;
 
+    /// <summary>Sensitivity as the player reads it. The middle of the scale is the default multiplier.</summary>
+    public const float MinShownSensitivity = 0.1f;
+    public const float DefaultShownSensitivity = 5f;
+    public const float MaxShownSensitivity = 10f;
+
+    private const float VolumeStep = 0.1f;
+    private const float ShownSensitivityStep = 0.5f;
+
     /// <summary>The AudioMixer's floor: a volume of 0 is muted.</summary>
     public const float MutedDecibels = -80f;
     public const float FullDecibels = 0f;
@@ -42,6 +50,56 @@ public static class OptionsRules
 
         return Math.Clamp(value, MinOf(setting), MaxOf(setting));
     }
+
+    /// <summary>Index of the last step of the setting's slider; the first one is 0.</summary>
+    public static int LastStepOf(GameSetting setting) =>
+        setting == GameSetting.CameraSensitivity
+            ? RoundToInt(MaxShownSensitivity / ShownSensitivityStep)
+            : RoundToInt(MaxVolume / VolumeStep);
+
+    /// <summary>The step closest to a value.</summary>
+    public static int ToStep(GameSetting setting, float value)
+    {
+        float clamped = Clamp(setting, value);
+
+        return setting == GameSetting.CameraSensitivity
+            ? RoundToInt(ToShownSensitivity(clamped) / ShownSensitivityStep)
+            : RoundToInt(clamped / VolumeStep);
+    }
+
+    public static float FromStep(GameSetting setting, int step)
+    {
+        int last = LastStepOf(setting);
+        int clamped = Math.Clamp(step, 0, last);
+
+        // The first sensitivity step is the scale's minimum (0.1), not 0.
+        return setting == GameSetting.CameraSensitivity
+            ? FromShownSensitivity(Math.Max(MinShownSensitivity, clamped * ShownSensitivityStep))
+            : MaxVolume * clamped / last;
+    }
+
+    /// <summary>The closest value the slider can show; also repairs untrusted values like <see cref="Clamp"/>.</summary>
+    public static float Snap(GameSetting setting, float value) => FromStep(setting, ToStep(setting, value));
+
+    /// <summary>Gain multiplier to the 0.1..10 scale. Two linear halves, so the default multiplier reads 5.</summary>
+    public static float ToShownSensitivity(float sensitivity)
+    {
+        float value = Clamp(GameSetting.CameraSensitivity, sensitivity);
+
+        return value <= DefaultSensitivity
+            ? Remap(value, MinSensitivity, DefaultSensitivity, MinShownSensitivity, DefaultShownSensitivity)
+            : Remap(value, DefaultSensitivity, MaxSensitivity, DefaultShownSensitivity, MaxShownSensitivity);
+    }
+
+    private static float FromShownSensitivity(float shown) =>
+        shown <= DefaultShownSensitivity
+            ? Remap(shown, MinShownSensitivity, DefaultShownSensitivity, MinSensitivity, DefaultSensitivity)
+            : Remap(shown, DefaultShownSensitivity, MaxShownSensitivity, DefaultSensitivity, MaxSensitivity);
+
+    private static float Remap(float value, float fromMin, float fromMax, float toMin, float toMax) =>
+        toMin + (value - fromMin) / (fromMax - fromMin) * (toMax - toMin);
+
+    private static int RoundToInt(float value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
 
     /// <summary>Linear 0..1 slider value to mixer decibels, logarithmic so the slider sounds even.</summary>
     public static float ToDecibels(float linearVolume)

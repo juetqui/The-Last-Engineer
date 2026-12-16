@@ -14,7 +14,7 @@ public class OptionsPanel : MonoBehaviour
 {
     private const float PercentScale = 100f;
     private const string PercentFormat = "{0:0}%";
-    private const string MultiplierFormat = "{0:0.00}x";
+    private const string SensitivityFormat = "{0:0.0}";
 
     [Serializable]
     private class SettingSlider
@@ -51,12 +51,14 @@ public class OptionsPanel : MonoBehaviour
                 continue;
             }
 
-            entry.Slider.wholeNumbers = false;
-            entry.Slider.minValue = OptionsRules.MinOf(entry.Setting);
-            entry.Slider.maxValue = OptionsRules.MaxOf(entry.Setting);
+            // The slider holds step indices: with whole numbers Unity moves it one step per input.
+            entry.Slider.wholeNumbers = true;
+            entry.Slider.minValue = 0f;
+            entry.Slider.maxValue = OptionsRules.LastStepOf(entry.Setting);
+            entry.Slider.gameObject.AddComponent<SliderMoveRepeat>();
 
             var setting = entry.Setting;
-            _handlers[i] = value => GameSettings.Set(setting, value);
+            _handlers[i] = step => GameSettings.Set(setting, OptionsRules.FromStep(setting, Mathf.RoundToInt(step)));
         }
 
         if (_backButton == null)
@@ -111,13 +113,13 @@ public class OptionsPanel : MonoBehaviour
         if (entry.Slider == null) return;
 
         float value = GameSettings.Get(entry.Setting);
-        entry.Slider.SetValueWithoutNotify(value);
+        entry.Slider.SetValueWithoutNotify(OptionsRules.ToStep(entry.Setting, value));
 
         if (entry.ValueLabel != null) entry.ValueLabel.text = Format(entry.Setting, value);
     }
 
     private static string Format(GameSetting setting, float value) =>
         setting == GameSetting.CameraSensitivity
-            ? string.Format(MultiplierFormat, value)
+            ? string.Format(SensitivityFormat, OptionsRules.ToShownSensitivity(value))
             : string.Format(PercentFormat, value * PercentScale);
 }

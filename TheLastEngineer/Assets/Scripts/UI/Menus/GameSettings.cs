@@ -15,15 +15,16 @@ public static class GameSettings
     /// <summary>Raised with the setting whose value changed.</summary>
     public static event Action<GameSetting> Changed;
 
+    /// <summary>Always one of the values the slider can show, even if the saved one is not.</summary>
     public static float Get(GameSetting setting) =>
-        OptionsRules.Clamp(setting, PlayerPrefs.GetFloat(KeyOf(setting), OptionsRules.DefaultOf(setting)));
+        OptionsRules.Snap(setting, PlayerPrefs.GetFloat(KeyOf(setting), OptionsRules.DefaultOf(setting)));
 
     public static void Set(GameSetting setting, float value)
     {
-        float clamped = OptionsRules.Clamp(setting, value);
-        if (Mathf.Approximately(Get(setting), clamped)) return;
+        float snapped = OptionsRules.Snap(setting, value);
+        if (Mathf.Approximately(Get(setting), snapped)) return;
 
-        PlayerPrefs.SetFloat(KeyOf(setting), clamped);
+        PlayerPrefs.SetFloat(KeyOf(setting), snapped);
         Changed?.Invoke(setting);
     }
 

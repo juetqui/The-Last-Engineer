@@ -13,6 +13,9 @@ public class LevelSelector : MonoBehaviour
 
     void Update()
     {
+        // Legacy input: these keys don't go through the action maps that are off during a load.
+        if (LevelLoader.Instance != null && LevelLoader.Instance.IsLoading) return;
+
         if (Input.GetKeyDown(KeyCode.Alpha1))
         {
             PlayerController.Instance.SetCheckPointPos(_checkpoints[0].position);
