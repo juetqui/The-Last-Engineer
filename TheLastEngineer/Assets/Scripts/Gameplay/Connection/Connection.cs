@@ -56,6 +56,11 @@ public class Connection : MonoBehaviour, IInteractable, IConnectable, IProximity
     // Llega en pares true (se conecto un nodo de otro nivel) / false (se lo saco).
     public event Action<bool> OnIncorrectConnectionChanged;
 
+    // Raised when the required level changes, from the Inspector (also outside Play Mode) or from code.
+    public event Action OnRequiredLevelChanged;
+
+    private void OnValidate() => OnRequiredLevelChanged?.Invoke();
+
     private void Start()
     {
         //_particleNode.SetActive(true);
@@ -69,6 +74,17 @@ public class Connection : MonoBehaviour, IInteractable, IConnectable, IProximity
             StartsConnected = true;
         }
         else StartsConnected = false;
+    }
+
+    /// <summary>
+    /// Changes the required level at runtime. A node that is already plugged in is not evaluated again.
+    /// </summary>
+    public void SetRequiredLevel(GlitchState level)
+    {
+        if (_requiredLevel == level) return;
+
+        _requiredLevel = level;
+        OnRequiredLevelChanged?.Invoke();
     }
 
     public bool CanInteract(PlayerNodeHandler playerNodeHandler) => playerNodeHandler.HasNode && _recievedNode == null;

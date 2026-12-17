@@ -54,7 +54,10 @@ public class GlitchPalette : ScriptableObject
         {
             case GlitchState.Intangible: return _intangible;
             case GlitchState.Glitched: return _glitched;
-            default: return _clean;
+            case GlitchState.Clean: return _clean;
+            default:
+                Debug.LogWarning($"[GlitchPalette] No color defined for glitch state '{state}'; using the Clean color. Add it to GlitchPalette.ColorFor.", this);
+                return _clean;
         }
     }
 
