@@ -6,9 +6,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Room Overview Mode: on the ToggleRoomOverview action, holds the player and blends to a static
-/// overview camera framed by the <see cref="RoomOverviewConfig"/> of the room the player is in;
-/// the same action blends back and gives control back once the blend ends.
+/// Room Overview Mode: on the ToggleRoomOverview action, holds the player and, after a short
+/// preparation (PreparingOverview, for the drone to fly off-screen), blends to a static overview
+/// camera framed by the <see cref="RoomOverviewConfig"/> of the room the player is in; the same
+/// action blends back and gives control back once the blend ends.
 ///
 /// The gameplay cameras are never touched: the overview camera only goes above the live camera's
 /// priority and back to 0, so the Brain returns to whatever was live, with its state intact. The
@@ -26,6 +27,7 @@ public class RoomOverviewController : MonoBehaviour
     // nothing consumed after this many frames is dropped so it can't hijack an unrelated blend.
     private const int PendingBlendFrameWindow = 2;
     private const float FallbackAspect = 16f / 9f;
+    private const float DefaultPreEnterDelay = 1f;
 
     private enum PendingBlend
     {
@@ -40,6 +42,8 @@ public class RoomOverviewController : MonoBehaviour
     [SerializeField] private CinemachineCamera _overviewCamera;
     [Tooltip("Lowest priority the overview camera takes; it always goes above the live camera.")]
     [SerializeField, Min(1)] private int _minimumPriority = DefaultMinimumPriority;
+    [Tooltip("Seconds between the press and the camera blend, with the player already held (the drone flies off-screen meanwhile). 0 = blend at once.")]
+    [SerializeField, Min(0f)] private float _preEnterDelay = DefaultPreEnterDelay;
     [Tooltip("Log why a toggle press was ignored (room not found, incompatible state) also in release builds. The Editor and development builds always log it.")]
     [SerializeField] private bool _debugLogs = false;
     [Tooltip("Color everything outside the room fades to (sky, fog, background). Needs the Room Overview Blackout full screen pass on the URP renderer.")]
@@ -51,6 +55,8 @@ public class RoomOverviewController : MonoBehaviour
     // Reused on each entry: the room's visible boxes handed to the outside mask.
     private readonly List<Matrix4x4> _visibleBoxes = new List<Matrix4x4>(RoomOverviewFramingRules.MaxRoomBoxes);
     private readonly List<Bounds> _visibleBounds = new List<Bounds>(RoomOverviewFramingRules.MaxRoomBoxes);
+    // Owners that keep the overview from being entered (e.g. the drone while it flies back down).
+    private readonly HashSet<object> _entryBlockers = new HashSet<object>();
 
     private PlayerController _player;
     private InputHandler _playerInput;
@@ -70,6 +76,28 @@ public class RoomOverviewController : MonoBehaviour
 
     public RoomOverviewState State => _machine.State;
     public bool IsActive => _machine.IsActive;
+
+    /// <summary>Seconds of <see cref="RoomOverviewState.PreparingOverview"/> before the camera blend starts.</summary>
+    public float PreEnterDuration => _preEnterDelay;
+
+    /// <summary>Length in seconds of the running phase (preparation, blend in or blend out); 0 when none runs.</summary>
+    public float TransitionDuration => _machine.TransitionDuration;
+
+    /// <summary>
+    /// Refuses new entries into the overview until every owner that added a blocker removes it.
+    /// Doesn't affect an overview already running. Adding the same owner twice is a no-op.
+    /// </summary>
+    public void AddEntryBlocker(object owner)
+    {
+        if (owner == null) return;
+        _entryBlockers.Add(owner);
+    }
+
+    public void RemoveEntryBlocker(object owner)
+    {
+        if (owner == null) return;
+        _entryBlockers.Remove(owner);
+    }
 
     /// <summary>The scene's controller; null when the scene has no Room Overview Mode.</summary>
     public static RoomOverviewController Instance { get; private set; }
@@ -190,7 +218,14 @@ public class RoomOverviewController : MonoBehaviour
         if (!_machine.IsActive) return;
 
         if (_machine.State != RoomOverviewState.ExitingOverview && IsInterrupted())
+        {
+            if (_machine.State == RoomOverviewState.PreparingOverview)
+            {
+                CancelPreparation();
+                return;
+            }
             BeginExit(allowFromEntering: true);
+        }
 
         bool completed = _machine.Tick(DeltaTime);
         UpdateOutsideMask();
@@ -243,11 +278,28 @@ public class RoomOverviewController : MonoBehaviour
             return;
         }
 
-        if (!_machine.TryBeginEnter(room.EnterDuration)) return;
+        // The player is held from the press; the camera only moves once the preparation ends.
+        if (!_machine.TryBeginPrepare(_preEnterDelay, room.EnterDuration)) return;
 
         _activeRoom = room;
-        ApplyShot(room.ComputeShot(OutputAspect));
         _playerInput.AddGameplayBlocker(this);
+
+        StateChanged?.Invoke(_machine.State);
+    }
+
+    // End of PreparingOverview: hides the room's occluders and blends into the overview camera.
+    private void StartEnterBlend()
+    {
+        RoomOverviewConfig room = _activeRoom;
+        if (room == null || _overviewCamera == null || _brain == null)
+        {
+            Debug.LogWarning($"[{nameof(RoomOverviewController)}] '{name}': room, camera or Brain lost during the preparation; overview cancelled.", this);
+            _machine.Reset();
+            ReleasePlayerAndRoom();
+            return;
+        }
+
+        ApplyShot(room.ComputeShot(OutputAspect));
         _occlusion.Apply(room.HiddenDuringOverview);
         if (room.HideOutsideRoom)
         {
@@ -258,7 +310,14 @@ public class RoomOverviewController : MonoBehaviour
         // Override first: the Brain creates the blend on its next update after the priority change.
         RequestBlend(PendingBlend.Enter, room.EnterDuration, room.BlendCurve);
         _overviewCamera.Priority = Mathf.Max(_minimumPriority, LivePriority() + 1);
+    }
 
+    // Interrupted before the camera moved: nothing to blend back, only the hold to release.
+    private void CancelPreparation()
+    {
+        if (!_machine.TryCancelPrepare()) return;
+
+        ReleasePlayerAndRoom();
         StateChanged?.Invoke(_machine.State);
     }
 
@@ -276,6 +335,14 @@ public class RoomOverviewController : MonoBehaviour
 
     private void OnTransitionCompleted()
     {
+        // PreparingOverview just ended: start the blend in.
+        if (_machine.State == RoomOverviewState.EnteringOverview)
+        {
+            StartEnterBlend();
+            StateChanged?.Invoke(_machine.State);
+            return;
+        }
+
         ClearPendingBlend();
 
         // Control comes back only when the blend back has finished.
@@ -291,6 +358,13 @@ public class RoomOverviewController : MonoBehaviour
     public void ForceRestore()
     {
         if (!_machine.IsActive) return;
+
+        // The camera hasn't moved yet: requesting a cut could hijack another system's blend.
+        if (_machine.State == RoomOverviewState.PreparingOverview)
+        {
+            CancelPreparation();
+            return;
+        }
 
         RequestBlend(PendingBlend.Exit, 0f, null);
         if (_overviewCamera != null) _overviewCamera.Priority = InactivePriority;
@@ -317,6 +391,7 @@ public class RoomOverviewController : MonoBehaviour
         reason = null;
 
         if (_overviewCamera == null || !TryResolveBrain()) reason = "missing Brain or overview camera";
+        else if (_entryBlockers.Count > 0) reason = "entry blocked (drone still flying back)";
         else if (_player == null || _playerInput == null) reason = "no player";
         else if (_player.IsDead) reason = "player dead / respawning";
         else if (!_player.CanMove) reason = "another system holds the player";
