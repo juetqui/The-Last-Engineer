@@ -6,6 +6,8 @@ public class PlayerDissolvingState : IPlayerState
     private PlayerController _player = default;
 
     private bool _isDissolving = false;
+    private bool _isHoldingControls = false;
+    private float _controlDelayLeft = 0f;
 
     private float _timer = 0f;
     private float _dissolveDuration = 0.25f;
@@ -33,7 +35,9 @@ public class PlayerDissolvingState : IPlayerState
 
     public void Tick()
     {
-        if (_isDissolving)
+        if (_isHoldingControls)
+            WaitForControls();
+        else if (_isDissolving)
             Dissolve();
         else
             Revert();
@@ -41,6 +45,8 @@ public class PlayerDissolvingState : IPlayerState
 
     public void Exit()
     {
+        // Here and not when the delay ends: a cinematic can take the player out of this state midway.
+        ReleaseControls();
         _player = null;
     }
 
@@ -64,8 +70,37 @@ public class PlayerDissolvingState : IPlayerState
 
         if (_timer <= 0f)
         {
+            // Blocked before SetCollisions turns the inputs back on. Gravity and layer do come back now,
+            // so the player lands on the platform instead of floating through the delay.
+            HoldControls();
             _player.SetCollisions(true);
-            _fsm.TransitionToState(_fsm.LastState);
+            WaitForControls();
         }
+    }
+
+    private void HoldControls()
+    {
+        _isHoldingControls = true;
+        _controlDelayLeft = _player.Data.TeleportControlDelay;
+        _player.InputHandler.AddGameplayBlocker(this);
+    }
+
+    private void WaitForControls()
+    {
+        if (_controlDelayLeft <= 0f)
+        {
+            _fsm.TransitionToState(_fsm.LastState);
+            return;
+        }
+
+        _controlDelayLeft -= Time.deltaTime;
+    }
+
+    private void ReleaseControls()
+    {
+        if (!_isHoldingControls) return;
+
+        _isHoldingControls = false;
+        _player.InputHandler.RemoveGameplayBlocker(this);
     }
 }

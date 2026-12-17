@@ -28,6 +28,13 @@ public static class GameSettings
         Changed?.Invoke(setting);
     }
 
+    /// <summary>Raises <see cref="Changed"/> for every setting, so each listener applies its value again.</summary>
+    public static void ReapplyAll()
+    {
+        foreach (GameSetting setting in Enum.GetValues(typeof(GameSetting)))
+            Changed?.Invoke(setting);
+    }
+
     /// <summary>Writes to disk; Set only keeps the value in memory.</summary>
     public static void Save() => PlayerPrefs.Save();
 

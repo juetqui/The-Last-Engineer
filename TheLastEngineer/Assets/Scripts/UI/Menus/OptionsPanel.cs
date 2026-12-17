@@ -1,12 +1,13 @@
 using System;
+using PrimeTween;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
 /// <summary>
-/// The options page: one slider per <see cref="GameSetting"/>, applied live and saved on <see cref="Commit"/>.
-/// It knows nothing about who opened it; the Back button only raises <see cref="BackRequested"/>.
+/// The options page: one slider per <see cref="GameSetting"/>, applied and saved on every step.
+/// It knows nothing about who opened it; the Back button applies and saves every slider again, then raises <see cref="BackRequested"/>.
 /// A <see cref="MenuPanel"/> beside it is optional: only menus driven by a MenuNavigator (pause) need one;
 /// <see cref="Panel"/> is null without it.
 /// </summary>
@@ -15,6 +16,8 @@ public class OptionsPanel : MonoBehaviour
     private const float PercentScale = 100f;
     private const string PercentFormat = "{0:0}%";
     private const string SensitivityFormat = "{0:0.0}";
+    private const float ValuePulseScale = 1.2f;
+    private const float ValuePulseSeconds = 0.15f;
 
     [Serializable]
     private class SettingSlider
@@ -58,7 +61,13 @@ public class OptionsPanel : MonoBehaviour
             entry.Slider.gameObject.AddComponent<SliderMoveRepeat>();
 
             var setting = entry.Setting;
-            _handlers[i] = step => GameSettings.Set(setting, OptionsRules.FromStep(setting, Mathf.RoundToInt(step)));
+            var valueLabel = entry.ValueLabel;
+            _handlers[i] = step =>
+            {
+                Store(setting, step);
+                GameSettings.Save();
+                Pulse(valueLabel);
+            };
         }
 
         if (_backButton == null)
@@ -93,7 +102,26 @@ public class OptionsPanel : MonoBehaviour
     /// <summary>Saves the values to disk. Call when the player leaves the panel.</summary>
     public void Commit() => GameSettings.Save();
 
-    private void RaiseBack() => BackRequested?.Invoke();
+    private void RaiseBack()
+    {
+        ApplyAndSaveAll();
+        BackRequested?.Invoke();
+    }
+
+    // Every step already applies and saves; Back does it again for all the sliders as a safety net.
+    private void ApplyAndSaveAll()
+    {
+        foreach (var entry in _sliders)
+        {
+            if (entry.Slider != null) Store(entry.Setting, entry.Slider.value);
+        }
+
+        GameSettings.ReapplyAll();
+        GameSettings.Save();
+    }
+
+    private static void Store(GameSetting setting, float step) =>
+        GameSettings.Set(setting, OptionsRules.FromStep(setting, Mathf.RoundToInt(step)));
 
     private void RefreshAll()
     {
@@ -116,6 +144,16 @@ public class OptionsPanel : MonoBehaviour
         entry.Slider.SetValueWithoutNotify(OptionsRules.ToStep(entry.Setting, value));
 
         if (entry.ValueLabel != null) entry.ValueLabel.text = Format(entry.Setting, value);
+    }
+
+    private static void Pulse(TMP_Text label)
+    {
+        if (label == null) return;
+
+        // Steps come faster than a pulse ends: each pulse restarts from its peak and settles at rest.
+        Transform target = label.transform;
+        Tween.StopAll(onTarget: target);
+        Tween.Scale(target, ValuePulseScale, 1f, ValuePulseSeconds, Ease.OutSine, useUnscaledTime: true);
     }
 
     private static string Format(GameSetting setting, float value) =>
