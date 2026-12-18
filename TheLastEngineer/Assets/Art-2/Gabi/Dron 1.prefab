@@ -296,11 +296,12 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 1, w: 0}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
+  m_LocalScale: {x: 0.7, y: 0.7, z: 0.7}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2362272698139498636}
   - {fileID: 6954615651113157471}
+  - {fileID: 1377820989692921152}
   - {fileID: 3808841068777972282}
   - {fileID: 7400218936280102665}
   - {fileID: 3180703197776051282}
@@ -501,6 +502,7 @@ GameObject:
   - component: {fileID: 4542438773082766726}
   - component: {fileID: 4866871160828555610}
   - component: {fileID: -4505663524283127389}
+  - component: {fileID: 2718281828459045235}
   m_Layer: 3
   m_Name: Dron 1
   m_TagString: Untagged
@@ -522,7 +524,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3421419785682443534}
-  - {fileID: 1377820989692921152}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!95 &4542438773082766726
@@ -576,6 +577,44 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DronOverviewAnimator
   _checkInterval: 0.1
+--- !u!114 &2718281828459045235
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5225802182499264822}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e759ee0207a44c8b75961533b352b31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DronOverviewFlight
+  _flyHeight: 35
+  _flightCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _descentDuration: 1.5
 --- !u!1 &6811282365322769650
 GameObject:
   m_ObjectHideFlags: 0
@@ -783,13 +822,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8343904429194327065}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0.7071068, y: -0, z: -0, w: -0.7071068}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 3056431298808063195}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Father: {fileID: 3421419785682443534}
+  m_LocalEulerAnglesHint: {x: 270, y: 0, z: 0}
 --- !u!108 &8168372184624713335
 Light:
   m_ObjectHideFlags: 0
@@ -799,10 +838,10 @@ Light:
   m_GameObject: {fileID: 8343904429194327065}
   m_Enabled: 1
   serializedVersion: 12
-  m_Type: 2
+  m_Type: 0
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Intensity: 2
-  m_Range: 10
+  m_Range: 13
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}

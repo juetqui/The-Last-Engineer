@@ -3,6 +3,8 @@ using UnityEngine;
 // Hovers above the player and only moves when the player gets farther than a fixed horizontal
 // distance; then it eases back to the edge of that range. Rotation is left untouched.
 // Hidden while the player is dead, it reappears right above them once they respawn.
+// A vertical flight offset (set by DronOverviewFlight) is added on top of the follow position,
+// outside the smoothing, so the flight curve is followed exactly.
 public class DronController : MonoBehaviour
 {
     private const float DefaultMaxDistance = 3f;
@@ -21,6 +23,20 @@ public class DronController : MonoBehaviour
 
     private PlayerController _player;
     private Vector3 _velocity;
+    // Where the follow logic keeps the drone, without the flight offset.
+    private Vector3 _followPosition;
+    private float _flightHeight;
+
+    /// <summary>Extra height (m) above the follow position; 0 = normal hover.</summary>
+    public void SetFlightHeight(float height)
+    {
+        _flightHeight = height;
+    }
+
+    private void Awake()
+    {
+        _followPosition = transform.position;
+    }
 
     private void Start()
     {
@@ -48,8 +64,9 @@ public class DronController : MonoBehaviour
     {
         if (_player == null) return;
 
-        transform.position = Vector3.SmoothDamp(transform.position, GetTargetPosition(), ref _velocity,
+        _followPosition = Vector3.SmoothDamp(_followPosition, GetTargetPosition(), ref _velocity,
             _smoothTime, _maxSpeed);
+        transform.position = _followPosition + Vector3.up * _flightHeight;
     }
 
     // Hidden while dead so it doesn't fly across the map to the checkpoint behind the death effect.
@@ -64,14 +81,16 @@ public class DronController : MonoBehaviour
         if (_player == null) return;
 
         _velocity = Vector3.zero;
-        transform.position = _player.transform.position + Vector3.up * _heightOffset;
+        _flightHeight = 0f;
+        _followPosition = _player.transform.position + Vector3.up * _heightOffset;
+        transform.position = _followPosition;
         gameObject.SetActive(true);
     }
 
     private Vector3 GetTargetPosition()
     {
         Vector3 playerPosition = _player.transform.position;
-        Vector3 position = transform.position;
+        Vector3 position = _followPosition;
 
         Vector3 toDrone = new Vector3(position.x - playerPosition.x, 0f, position.z - playerPosition.z);
         Vector3 horizontal = toDrone.sqrMagnitude > _maxDistance * _maxDistance
