@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class DoorsView : MonoBehaviour
 {
-    [SerializeField] private bool _isOpen = false;
+    [SerializeField] public bool _isOpen = false;
     [SerializeField] private bool _isBroken = false;
     private Animator _animator = default;
     private ParticleSystem _particulas = default;

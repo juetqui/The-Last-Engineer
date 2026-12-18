@@ -23,7 +23,10 @@ public class DoorLightListener : MonoBehaviour
         _door = GetComponentInParent<DoorsView>();
         _door.OnOpen += ChangeLights;
     }
-
+    private void Start()
+    {
+        ChangeLights(_door._isOpen);
+    }
     private void ChangeLights(bool enabled)
     {
         var startColor = _renderer.material.GetColor("_EmissiveColor");
