@@ -1,6 +1,6 @@
 # TheLastEngineer/Assets/Scripts/Player/Components/PlayerInteractionDetector.cs
 
-- PlayerInteractionDetector · class · L27-L447 — [RequireComponent(typeof(Rigidbody))]
+- PlayerInteractionDetector · class · L27-L450 — [RequireComponent(typeof(Rigidbody))]
 - Tracked · class · L41-L47 — private class Tracked
 - Radius · variable · L80-L91 — public float Radius
 - Range · variable · L93-L93 — public InteractionRange Range => _range;
@@ -8,19 +8,19 @@
 - Center · variable · L97-L97 — private Vector3 Center => _sphere == null ? transform.position : transform.TransformPoint(_sphere.center);
 - Awake · method · L99-L102 — private void Awake()
 - Initialize · method · L104-L116 — public void Initialize(InteractableHandler handler, PlayerController player, IObstructionChecker obstruction,
-- Update · method · L124-L198 — private void Update()
-- OnTriggerEnter · method · L200-L206 — private void OnTriggerEnter(Collider other)
-- OnTriggerExit · method · L208-L214 — private void OnTriggerExit(Collider other)
-- Rescan · method · L222-L228 — public void Rescan(IInteractable interactable, Collider coll)
-- IsInRange · method · L237-L244 — public bool IsInRange(Collider coll)
-- Forget · method · L251-L265 — public void Forget(IInteractable interactable)
-- ResetTracking · method · L272-L282 — public void ResetTracking()
-- Track · method · L284-L307 — private void Track(IInteractable interactable, Collider coll)
-- Untrack · method · L309-L321 — private void Untrack(IInteractable interactable, Collider coll)
-- Register · method · L328-L340 — private void Register(IInteractable interactable, Tracked tracked, Vector3 origin)
-- Unregister · method · L342-L355 — private void Unregister(IInteractable interactable, Tracked tracked)
-- Dispatch · method · L363-L379 — private void Dispatch()
-- IsPresent · method · L386-L405 — private bool IsPresent(Tracked tracked, Vector3 center, out bool hasLiveCollider)
-- IsObstructed · method · L407-L412 — private bool IsObstructed(Vector3 origin, IInteractable interactable, Tracked tracked)
-- TryGetAimPoint · method · L421-L441 — private bool TryGetAimPoint(Vector3 origin, Tracked tracked, out Vector3 aimPoint)
-- IsDestroyed · method · L445-L446 — private static bool IsDestroyed(IInteractable interactable)
+- Update · method · L124-L201 — private void Update()
+- OnTriggerEnter · method · L203-L209 — private void OnTriggerEnter(Collider other)
+- OnTriggerExit · method · L211-L217 — private void OnTriggerExit(Collider other)
+- Rescan · method · L225-L231 — public void Rescan(IInteractable interactable, Collider coll)
+- IsInRange · method · L240-L247 — public bool IsInRange(Collider coll)
+- Forget · method · L254-L268 — public void Forget(IInteractable interactable)
+- ResetTracking · method · L275-L285 — public void ResetTracking()
+- Track · method · L287-L310 — private void Track(IInteractable interactable, Collider coll)
+- Untrack · method · L312-L324 — private void Untrack(IInteractable interactable, Collider coll)
+- Register · method · L331-L343 — private void Register(IInteractable interactable, Tracked tracked, Vector3 origin)
+- Unregister · method · L345-L358 — private void Unregister(IInteractable interactable, Tracked tracked)
+- Dispatch · method · L366-L382 — private void Dispatch()
+- IsPresent · method · L389-L408 — private bool IsPresent(Tracked tracked, Vector3 center, out bool hasLiveCollider)
+- IsObstructed · method · L410-L415 — private bool IsObstructed(Vector3 origin, IInteractable interactable, Tracked tracked)
+- TryGetAimPoint · method · L424-L444 — private bool TryGetAimPoint(Vector3 origin, Tracked tracked, out Vector3 aimPoint)
+- IsDestroyed · method · L448-L449 — private static bool IsDestroyed(IInteractable interactable)

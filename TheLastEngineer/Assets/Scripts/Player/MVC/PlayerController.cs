@@ -40,6 +40,8 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
     public Action<IInteractable> OnInteractableSelected;
     public Action OnPlayerFell;
     public Action OnDied;
+    // Same moment as OnDied, with the cause (Teleport too: listeners filter what they need).
+    public Action<CauseOfDeath> OnDiedBy;
     public Action OnRespawned;
     public Action<Glitcheable> OnGlitcheableInArea;
     public Action<float> OnDissolving;
@@ -666,6 +668,7 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
         _isDead = true;
         EndTeleportCamera();
         OnDied?.Invoke();
+        OnDiedBy?.Invoke(cause);
         _interactableHandler.Clear();
         // Sin esto el set de solapados queda con entradas fantasma y cualquier interactuable que
         // siga dentro del radio al reaparecer no vuelve a entrar a la lista nunca.

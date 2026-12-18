@@ -1,6 +1,6 @@
 # TheLastEngineer/Assets/Scripts/UI/UpdatePosToTarget.cs
 
-- UpdatePosToTarget · class · L9-L190 — public class UpdatePosToTarget : MonoBehaviour
+- UpdatePosToTarget · class · L9-L195 — public class UpdatePosToTarget : MonoBehaviour
 - Rect · variable · L34-L34 — protected RectTransform Rect { get; private set; }
 - CurrentTarget · variable · L35-L35 — protected IInteractable CurrentTarget { get; private set; }
 - Source · variable · L42-L42 — protected virtual UITargetSource Source => _source;
@@ -10,11 +10,12 @@
 - ResolveRectToMove · method · L86-L87 — protected virtual RectTransform ResolveRectToMove()
 - Subscribe · method · L89-L104 — private void Subscribe(bool value)
 - SetSwapTarget · method · L107-L107 — private void SetSwapTarget(IGlitchSwapTarget target) => SetTarget(target as Object != null ? target : null);
-- SetTarget · method · L111-L123 — private void SetTarget(IInteractable interactable)
-- Update · method · L125-L142 — protected virtual void Update()
-- OnTargetChanged · method · L145-L145 — protected virtual void OnTargetChanged(IInteractable target) => SetVisual(target != null);
-- OnPositionUpdated · method · L147-L147 — protected virtual void OnPositionUpdated(Vector3 screenPosition) { }
-- OnTargetUnavailable · method · L149-L149 — protected virtual void OnTargetUnavailable() => SetVisual(false);
-- OnVisualHidden · method · L155-L155 — protected virtual void OnVisualHidden() { }
-- SetVisual · method · L160-L166 — protected void SetVisual(bool value)
-- SetScale · method · L172-L189 — protected void SetScale(bool value)
+- SetInteractableTarget · method · L111-L112 — private void SetInteractableTarget(IInteractable interactable)
+- SetTarget · method · L116-L128 — private void SetTarget(IInteractable interactable)
+- Update · method · L130-L147 — protected virtual void Update()
+- OnTargetChanged · method · L150-L150 — protected virtual void OnTargetChanged(IInteractable target) => SetVisual(target != null);
+- OnPositionUpdated · method · L152-L152 — protected virtual void OnPositionUpdated(Vector3 screenPosition) { }
+- OnTargetUnavailable · method · L154-L154 — protected virtual void OnTargetUnavailable() => SetVisual(false);
+- OnVisualHidden · method · L160-L160 — protected virtual void OnVisualHidden() { }
+- SetVisual · method · L165-L171 — protected void SetVisual(bool value)
+- SetScale · method · L177-L194 — protected void SetScale(bool value)
