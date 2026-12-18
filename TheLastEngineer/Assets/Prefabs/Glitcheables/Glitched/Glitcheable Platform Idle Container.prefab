@@ -19577,6 +19577,7 @@ GameObject:
   - component: {fileID: 997490275640581414}
   - component: {fileID: 1940636985936242311}
   - component: {fileID: 4265608909172201822}
+  - component: {fileID: 3881163005876489929}
   m_Layer: 18
   m_Name: GlitcheablePlatform
   m_TagString: Untagged
@@ -19638,7 +19639,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 77b00abc6f5dd794fbfde56f2b5521ec, type: 2}
+  - {fileID: 2100000, guid: 61be0f6f61755e4458e5fdcb91f5771e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -19744,6 +19745,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TimerController
   _transparencyDuration: 1
   _moveDuration: 0.5
+  _transitionCD: 1
 --- !u!82 &1940636985936242311
 AudioSource:
   m_ObjectHideFlags: 0
@@ -19854,6 +19856,32 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MaterialPosSetter
   targetMinMaxPos: {x: -10, y: 10}
+--- !u!114 &3881163005876489929
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6601680895224882296}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fc93e9b2e819443b460264d125cb72, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShaderPropertyOverrides
+  _materialSets:
+  - materialIndex: 0
+    overrides:
+    - name: _NoiseScale
+      type: 0
+      enabled: 1
+      floatValue: 1.2
+      colorValue: {r: 0, g: 0, b: 0, a: 0}
+      vectorValue: {x: 0, y: 0, z: 0, w: 0}
+      textureValue: {fileID: 0}
+      intValue: 0
+  _materialIndex: -1
+  _overrides: []
+  _decalSourceMaterial: {fileID: 0}
 --- !u!1 &6882588358997771639
 GameObject:
   m_ObjectHideFlags: 0
