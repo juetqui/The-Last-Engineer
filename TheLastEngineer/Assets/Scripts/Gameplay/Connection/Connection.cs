@@ -158,6 +158,18 @@ public class Connection : MonoBehaviour, IInteractable, IConnectable, IProximity
         }
     }
 
+    /// <summary>
+    /// Releases the plugged-in node, if there is one, and makes it disappear. The connection ends up
+    /// empty and announces it like a regular unplug, so whatever it powers turns off.
+    /// </summary>
+    public void DiscardNode()
+    {
+        if (_recievedNode == null) return;
+
+        // The node unplugs itself through UnsetNode, which clears _recievedNode.
+        _recievedNode.Discard();
+    }
+
     public void OnPlayerProximity(bool inRange, PlayerController player)
     {
         if (inRange)

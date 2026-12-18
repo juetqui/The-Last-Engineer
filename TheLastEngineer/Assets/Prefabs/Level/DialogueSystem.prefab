@@ -293,6 +293,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5091164361051261913}
   - component: {fileID: 6554282974519724449}
+  - component: {fileID: 6087481545601874364}
   m_Layer: 0
   m_Name: DialogueSystem
   m_TagString: Untagged
@@ -336,6 +337,37 @@ MonoBehaviour:
   _allowSkippingAutomaticLines: 1
   _useUnscaledTime: 0
   _logStateChanges: 0
+--- !u!114 &6087481545601874364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2471133015667709594}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92fab0ee79484b2d931b62ae351a3e0e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueSystem.DeathDialogues
+  _player: {fileID: 0}
+  _manager: {fileID: 0}
+  _entries:
+  - _cause: 2
+    _dialogues:
+    - {fileID: 11400000, guid: d1818c4775c5a42479359df5bb6dbbf2, type: 2}
+    - {fileID: 11400000, guid: a8b8acf656a29654fa10b3e57c2f8a95, type: 2}
+    _order: 1
+    _everyNDeaths: 3
+    _speakOnFirstDeath: 1
+    _priority: 0
+  - _cause: 1
+    _dialogues:
+    - {fileID: 11400000, guid: 66ab0d42b0158364c89515eeaa2bce3f, type: 2}
+    - {fileID: 11400000, guid: d5285d217cbaa6445b4e84689143e45a, type: 2}
+    _order: 1
+    _everyNDeaths: 3
+    _speakOnFirstDeath: 1
+    _priority: 0
 --- !u!1 &2662027755221928406
 GameObject:
   m_ObjectHideFlags: 0
