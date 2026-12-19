@@ -1,6 +1,7 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace DialogueSystem
@@ -20,9 +21,29 @@ namespace DialogueSystem
         [Tooltip("CanvasGroup del panel. Controla el alpha del fade.")]
         [SerializeField] private CanvasGroup _canvasGroup;
 
+        [Tooltip("Optional. Background Image of the dialogue panel, restyled per dialogue. Empty = the Image on the CanvasGroup's object.")]
+        [SerializeField, FormerlySerializedAs("_panelImage")] private Image _dialoguePanelImage;
+
+        [Tooltip("Optional. Glitch effect of the dialogue panel; per-dialogue materials go through it so the glitch keeps animating. " +
+                 "Empty = the UIGlitchPanel on the Dialogue Panel Image, if any.")]
+        [SerializeField] private UIGlitchPanel _dialoguePanelGlitch;
+
+        [Tooltip("Optional. Frame Image around the portrait, restyled per dialogue. Empty = the Image on Portrait Root.")]
+        [SerializeField] private Image _portraitBorderImage;
+
+        [Tooltip("Optional. Background Image behind the portrait (BG_Portrait), restyled per dialogue. Empty = not restyled.")]
+        [SerializeField] private Image _portraitBackgroundImage;
+
+        [Tooltip("Optional. Glitch effect of the portrait background; per-dialogue materials go through it so the glitch keeps animating. " +
+                 "Empty = the UIGlitchPanel on the Portrait Background Image, if any.")]
+        [SerializeField] private UIGlitchPanel _portraitBackgroundGlitch;
+
         [Header("Speaker")]
         [Tooltip("Texto del nombre del interlocutor.")]
         [SerializeField] private TextMeshProUGUI _speakerNameText;
+
+        [Tooltip("Optional. Glitch distortion of the speaker name, on with the body's. Empty = the Dialogue Text Glitch on the speaker name text, if any.")]
+        [SerializeField] private DialogueTextGlitch _speakerGlitch;
 
         [Tooltip("Opcional. Objeto que contiene el nombre (placa); se oculta si la línea no tiene nombre.")]
         [SerializeField] private GameObject _speakerNameRoot;
@@ -37,6 +58,10 @@ namespace DialogueSystem
         [Tooltip("Typewriter que escribe el texto del diálogo (va sobre el TextMeshProUGUI del cuerpo).")]
         [SerializeField] private DialogueTypewriter _typewriter;
 
+        [Tooltip("Optional. Glitch distortion of the body text, turned on by dialogues that ask for it. " +
+                 "Empty = the Dialogue Text Glitch on the typewriter's text, if any.")]
+        [SerializeField] private DialogueTextGlitch _textGlitch;
+
         [Tooltip("Indicador de 'presioná para continuar'. Solo se ve con el texto completo y avance manual.")]
         [SerializeField] private GameObject _advanceIndicator;
 
@@ -49,6 +74,16 @@ namespace DialogueSystem
 
         private Coroutine _fadeRoutine;
         private bool _isOpen;
+
+        // Style the prefab ships with; a dialogue that leaves a style field empty goes back to it.
+        private TMP_FontAsset _defaultBodyFont;
+        private Sprite _defaultDialoguePanelSprite;
+        private Sprite _defaultPortraitBorderSprite;
+        // Only used without a UIGlitchPanel; with one, its DefaultSourceMaterial is the default.
+        private Material _defaultDialoguePanelMaterial;
+        private Sprite _defaultPortraitBackgroundSprite;
+        // Only used without a UIGlitchPanel on BG_Portrait; with one, its DefaultSourceMaterial is the default.
+        private Material _defaultPortraitBackgroundMaterial;
 
         public bool IsTyping => _typewriter != null && _typewriter.IsTyping;
         public bool IsOpen => _isOpen;
@@ -64,6 +99,7 @@ namespace DialogueSystem
 
             _canvasGroup.interactable = false;
             _canvasGroup.blocksRaycasts = false;
+            CacheDefaultStyle();
             SetAlpha(0f);
             SetAdvanceIndicatorVisible(false);
         }
@@ -87,8 +123,64 @@ namespace DialogueSystem
         {
             _isOpen = false;
             if (_typewriter != null) _typewriter.Stop();
+            SetTextGlitch(null);
             SetAdvanceIndicatorVisible(false);
             FadeTo(0f, _fadeOutDuration);
+        }
+
+        /// <summary>
+        /// Applies the dialogue's body font, panel and portrait sprites/materials and text glitch,
+        /// or the defaults where it leaves them empty.
+        /// </summary>
+        public void ApplyStyle(DialogueData data)
+        {
+            TMP_Text body = _typewriter != null ? _typewriter.Text : null;
+            if (body != null)
+            {
+                TMP_FontAsset font = data != null && data.BodyFont != null ? data.BodyFont : _defaultBodyFont;
+                if (font != null && body.font != font) body.font = font;
+            }
+
+            ApplySprite(_dialoguePanelImage, data != null ? data.DialoguePanelSprite : null, _defaultDialoguePanelSprite);
+            ApplySprite(_portraitBorderImage, data != null ? data.PortraitBorderSprite : null, _defaultPortraitBorderSprite);
+            ApplySprite(_portraitBackgroundImage, data != null ? data.PortraitBackgroundSprite : null, _defaultPortraitBackgroundSprite);
+            ApplyMaterial(_dialoguePanelImage, _dialoguePanelGlitch,
+                data != null ? data.DialoguePanelMaterial : null, _defaultDialoguePanelMaterial);
+            ApplyMaterial(_portraitBackgroundImage, _portraitBackgroundGlitch,
+                data != null ? data.PortraitBackgroundMaterial : null, _defaultPortraitBackgroundMaterial);
+
+            SetTextGlitch(data != null && data.GlitchText ? data.TextGlitchSettings : null);
+        }
+
+        // Body and speaker name share the dialogue's settings by reference, so live edits reach both.
+        private void SetTextGlitch(TextGlitchSettings settings)
+        {
+            if (_textGlitch != null) _textGlitch.SetSettings(settings);
+            if (_speakerGlitch != null) _speakerGlitch.SetSettings(settings);
+        }
+
+        // fallback is only used without a glitch; with one, its DefaultSourceMaterial is the default.
+        private static void ApplyMaterial(Image image, UIGlitchPanel glitch, Material custom, Material fallback)
+        {
+            if (glitch != null)
+            {
+                // The glitch owns the Image's material (it animates a copy), so the swap goes through it.
+                glitch.SetSourceMaterial(custom != null ? custom : glitch.DefaultSourceMaterial);
+                return;
+            }
+
+            if (image == null) return;
+
+            Material material = custom != null ? custom : fallback;
+            if (material != null && image.material != material) image.material = material;
+        }
+
+        private static void ApplySprite(Image image, Sprite custom, Sprite fallback)
+        {
+            if (image == null) return;
+
+            Sprite sprite = custom != null ? custom : fallback;
+            if (sprite != null && image.sprite != sprite) image.sprite = sprite;
         }
 
         public void ShowLine(DialogueLine line)
@@ -115,6 +207,38 @@ namespace DialogueSystem
         {
             if (_advanceIndicator != null && _advanceIndicator.activeSelf != visible)
                 _advanceIndicator.SetActive(visible);
+        }
+
+        private void CacheDefaultStyle()
+        {
+            if (_dialoguePanelImage == null) _dialoguePanelImage = _canvasGroup.GetComponent<Image>();
+            if (_dialoguePanelImage != null)
+            {
+                _defaultDialoguePanelSprite = _dialoguePanelImage.sprite;
+                if (_dialoguePanelGlitch == null) _dialoguePanelGlitch = _dialoguePanelImage.GetComponent<UIGlitchPanel>();
+                // Without a glitch, the Image's material is the default; with one, the glitch keeps it.
+                if (_dialoguePanelGlitch == null) _defaultDialoguePanelMaterial = _dialoguePanelImage.material;
+            }
+
+            if (_portraitBorderImage == null && _portraitRoot != null) _portraitBorderImage = _portraitRoot.GetComponent<Image>();
+            if (_portraitBorderImage != null) _defaultPortraitBorderSprite = _portraitBorderImage.sprite;
+
+            if (_portraitBackgroundImage != null)
+            {
+                _defaultPortraitBackgroundSprite = _portraitBackgroundImage.sprite;
+                if (_portraitBackgroundGlitch == null) _portraitBackgroundGlitch = _portraitBackgroundImage.GetComponent<UIGlitchPanel>();
+                if (_portraitBackgroundGlitch == null) _defaultPortraitBackgroundMaterial = _portraitBackgroundImage.material;
+            }
+
+            TMP_Text body = _typewriter.Text;
+            if (body != null)
+            {
+                _defaultBodyFont = body.font;
+                if (_textGlitch == null) _textGlitch = body.GetComponent<DialogueTextGlitch>();
+            }
+
+            if (_speakerGlitch == null && _speakerNameText != null)
+                _speakerGlitch = _speakerNameText.GetComponent<DialogueTextGlitch>();
         }
 
         private void ApplySpeaker(DialogueLine line)

@@ -271,6 +271,7 @@ namespace DialogueSystem
             Log("Inicia", request);
 
             if (request.HoldsPlayer) SetMovementBlocked(true);
+            _ui.ApplyStyle(request.Data);
             _ui.Open();
 
             request.NotifyStarted();

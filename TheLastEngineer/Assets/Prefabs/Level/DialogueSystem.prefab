@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1507189573513082953}
   - component: {fileID: 3060999245588267008}
   - component: {fileID: 6037905855003385954}
+  - component: {fileID: 6127364286383040941}
   m_Layer: 0
   m_Name: DialogueText
   m_TagString: Untagged
@@ -187,6 +188,19 @@ MonoBehaviour:
   _volume: 0.6
   _basePitch: 1
   _pitchVariation: 0.08
+--- !u!114 &6127364286383040941
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 772951813880524919}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87b127afe522bc4488109fef4537699f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueSystem.DialogueTextGlitch
+  _useUnscaledTime: 1
 --- !u!1 &2275685359297467990
 GameObject:
   m_ObjectHideFlags: 0
@@ -477,6 +491,7 @@ GameObject:
   - component: {fileID: 5571604075624431404}
   - component: {fileID: 728782979063130919}
   - component: {fileID: 5108824849011599822}
+  - component: {fileID: 3340423226159413269}
   m_Layer: 0
   m_Name: SpeakerName
   m_TagString: Untagged
@@ -603,6 +618,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &3340423226159413269
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4446566933088761026}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87b127afe522bc4488109fef4537699f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueSystem.DialogueTextGlitch
+  _useUnscaledTime: 1
 --- !u!1 &6404621685143509435
 GameObject:
   m_ObjectHideFlags: 0
@@ -799,11 +827,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DialogueSystem.DialogueUI
   _canvasGroup: {fileID: 8812473240914670360}
+  _dialoguePanelImage: {fileID: 0}
+  _dialoguePanelGlitch: {fileID: 0}
+  _portraitBorderImage: {fileID: 0}
+  _portraitBackgroundImage: {fileID: 4561490656676760107}
+  _portraitBackgroundGlitch: {fileID: 1953248797349849464}
   _speakerNameText: {fileID: 5108824849011599822}
+  _speakerGlitch: {fileID: 0}
   _speakerNameRoot: {fileID: 4446566933088761026}
   _portraitImage: {fileID: 6971247569744740423}
   _portraitRoot: {fileID: 2662027755221928406}
   _typewriter: {fileID: 6037905855003385954}
+  _textGlitch: {fileID: 0}
   _advanceIndicator: {fileID: 8532286885396274298}
   _fadeInDuration: 0.2
   _fadeOutDuration: 0.2

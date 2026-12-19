@@ -124,6 +124,7 @@ public static class DialogueSystemCreator
         body.overflowMode = TextOverflowModes.Overflow;
         body.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
         DialogueTypewriter typewriter = body.gameObject.AddComponent<DialogueTypewriter>();
+        DialogueTextGlitch textGlitch = body.gameObject.AddComponent<DialogueTextGlitch>();
 
         // Indicador de avance (rombo abajo a la derecha, fuera del layout)
         RectTransform indicator = CreateRect("AdvanceIndicator", panel);
@@ -140,9 +141,12 @@ public static class DialogueSystemCreator
         SetReferences(typewriter, ("_text", body), ("_audioSource", audioSource));
         SetReferences(ui,
             ("_canvasGroup", canvasGroup),
+            ("_dialoguePanelImage", panelImage),
             ("_speakerNameText", speaker),
             ("_portraitImage", portraitImage),
             ("_typewriter", typewriter),
+            ("_textGlitch", textGlitch),
+            ("_speakerGlitch", speaker.gameObject.AddComponent<DialogueTextGlitch>()),
             ("_advanceIndicator", indicator.gameObject));
         SetReferences(manager, ("_ui", ui));
 

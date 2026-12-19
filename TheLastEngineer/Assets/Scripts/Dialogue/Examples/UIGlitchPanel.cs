@@ -38,6 +38,9 @@ public class UIGlitchPanel : BaseMeshEffect
     private static readonly int TimeID      = Shader.PropertyToID("_GlitchTime");
 
     private Material instanceMat;
+    // Material the Image shipped with, and the one currently in use; instanceMat is a copy of the latter.
+    private Material defaultSource;
+    private Material currentSource;
     private float randomBurstValue;
     private float manualBurstValue;
     private Coroutine randomRoutine;
@@ -55,7 +58,8 @@ public class UIGlitchPanel : BaseMeshEffect
         if (!Application.isPlaying) return;
 
         Material source = graphic.material;
-        if (source == null || source.shader == null || source.shader.name != ShaderName)
+        defaultSource = currentSource = source;
+        if (!UsesGlitchShader(source))
         {
             Debug.LogError($"[UIGlitchPanel] El Image de '{name}' necesita un material con el shader {ShaderName}.", this);
             enabled = false;
@@ -148,6 +152,39 @@ public class UIGlitchPanel : BaseMeshEffect
 
     /// <summary>Cambia la interferencia constante (ej. señal mala = 0.4).</summary>
     public void SetIdleIntensity(float value) => idleIntensity = Mathf.Clamp01(value);
+
+    /// <summary>Material the Image had when the panel started; the dialogue goes back to it.</summary>
+    public Material DefaultSourceMaterial => defaultSource;
+
+    /// <summary>
+    /// Swaps the panel's material. A UI/GlitchPanel material gets its own copy and keeps the glitch animated;
+    /// any other shader is applied as-is and the glitch pauses until a glitch material comes back.
+    /// </summary>
+    public void SetSourceMaterial(Material source)
+    {
+        if (!Application.isPlaying || source == null || source == currentSource) return;
+
+        currentSource = source;
+        if (instanceMat != null)
+        {
+            Destroy(instanceMat);
+            instanceMat = null;
+        }
+
+        if (UsesGlitchShader(source))
+        {
+            instanceMat = new Material(source);
+            graphic.material = instanceMat;
+        }
+        else
+        {
+            graphic.material = source;
+            StopJitter();
+        }
+    }
+
+    private static bool UsesGlitchShader(Material material) =>
+        material != null && material.shader != null && material.shader.name == ShaderName;
 
     // ---------- Internos ----------
 
