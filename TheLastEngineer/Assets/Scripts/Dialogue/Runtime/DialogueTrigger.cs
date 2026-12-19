@@ -297,6 +297,12 @@ namespace DialogueSystem
             if (ownCollider != null) ownCollider.isTrigger = true;
         }
 
+        public void CallToCanvasFade(bool fadeIn)
+        {
+            if (ImageFade.Instance != null)
+                ImageFade.Instance.Fade(fadeIn);
+        }
+
 #if UNITY_EDITOR
         private void OnValidate()
         {

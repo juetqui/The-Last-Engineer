@@ -7,6 +7,8 @@ using UnityEngine.UI;
 [RequireComponent(typeof(Image))]
 public class ImageFade : MonoBehaviour
 {
+    public static ImageFade Instance;
+ 
     private const float TransparentAlpha = 0f;
     private const float OpaqueAlpha = 1f;
     private const float MinDuration = 0.01f;
@@ -18,6 +20,12 @@ public class ImageFade : MonoBehaviour
 
     private Image _image;
     private Tween _tween;
+
+    private void Awake()
+    {
+        if (Instance == null) Instance = this;
+        else Destroy(gameObject);
+    }
 
     /// <summary>true fades in (to alpha 1), false fades out (to alpha 0), from the current alpha.</summary>
     public void Fade(bool fadeIn)
