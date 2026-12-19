@@ -85,6 +85,9 @@ namespace DialogueSystem
         // Only used without a UIGlitchPanel on BG_Portrait; with one, its DefaultSourceMaterial is the default.
         private Material _defaultPortraitBackgroundMaterial;
 
+        // Set per dialogue: with a portrait background material, the frame shows even on lines without a portrait.
+        private bool _alwaysShowPortraitFrame;
+
         public bool IsTyping => _typewriter != null && _typewriter.IsTyping;
         public bool IsOpen => _isOpen;
 
@@ -148,6 +151,7 @@ namespace DialogueSystem
                 data != null ? data.DialoguePanelMaterial : null, _defaultDialoguePanelMaterial);
             ApplyMaterial(_portraitBackgroundImage, _portraitBackgroundGlitch,
                 data != null ? data.PortraitBackgroundMaterial : null, _defaultPortraitBackgroundMaterial);
+            _alwaysShowPortraitFrame = data != null && data.PortraitBackgroundMaterial != null;
 
             SetTextGlitch(data != null && data.GlitchText ? data.TextGlitchSettings : null);
         }
@@ -256,9 +260,12 @@ namespace DialogueSystem
 
             bool hasPortrait = line.Portrait != null;
             _portraitImage.sprite = line.Portrait;
+            // Hidden without a sprite so an empty Image doesn't draw a white box over the frame/background.
+            _portraitImage.enabled = hasPortrait;
 
             GameObject root = _portraitRoot != null ? _portraitRoot : _portraitImage.gameObject;
-            if (root.activeSelf != hasPortrait) root.SetActive(hasPortrait);
+            bool showRoot = hasPortrait || _alwaysShowPortraitFrame;
+            if (root.activeSelf != showRoot) root.SetActive(showRoot);
         }
 
         private void FadeTo(float target, float duration)
