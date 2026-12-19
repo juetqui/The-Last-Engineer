@@ -79,7 +79,9 @@ public class NodeController : MonoBehaviour, IInteractable, IProximityListener
         if (_isChildren) _nodeView.SetCollectedAnim();
     }
     
-    public bool CanInteract(PlayerNodeHandler playerNodeHandler) => playerNodeHandler != null && !playerNodeHandler.HasNode;
+    // isActiveAndEnabled: a discarded node is deactivated without a trigger exit, so it can linger
+    // in the player's interactable list.
+    public bool CanInteract(PlayerNodeHandler playerNodeHandler) => isActiveAndEnabled && playerNodeHandler != null && !playerNodeHandler.HasNode;
     
     public void Interact(PlayerNodeHandler playerNodeHandler, out bool succeeded)
     {
@@ -134,6 +136,24 @@ public class NodeController : MonoBehaviour, IInteractable, IProximityListener
             PlayerController.Instance.RescanInteractable(this, _collider);
     }
     
+    /// <summary>
+    /// Unplugs the node from its connection (if any) and removes it from play: deactivating the
+    /// GameObject hides its renderer, outline and particles and turns off its collider, so it
+    /// can't be picked up again.
+    /// </summary>
+    public void Discard()
+    {
+        // Same disconnection path as picking it up by hand, so every view gets the usual true/false pair.
+        if (_connectable != null)
+        {
+            _connectable.UnsetNode(this);
+            _connectable = null;
+        }
+
+        _isChildren = false;
+        gameObject.SetActive(false);
+    }
+
     // Antes esto era un toggle binario que disparaba el jugador al glitchear. Ahora el nivel lo
     // mueve solo GlitchTransferManager y acá únicamente se reacciona al cambio.
     private void OnLevelChanged(GlitchState level)
