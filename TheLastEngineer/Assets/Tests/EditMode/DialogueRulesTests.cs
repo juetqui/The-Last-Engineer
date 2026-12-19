@@ -206,4 +206,99 @@ public class DialogueRulesTests
         Assert.AreEqual(0, DeathDialogueRules.NextRandom(0, 1, 0.5f));
         Assert.AreEqual(2, DeathDialogueRules.NextRandom(DeathDialogueRules.NoIndex, 3, 0.99f));
     }
+
+    // --- DialogueTextGlitchRules ---------------------------------------------
+
+    [Test]
+    public void Hash01_SameInputs_ReturnsSameValueInZeroToOne()
+    {
+        for (int a = -5; a < 20; a++)
+        {
+            for (int b = 0; b < 20; b++)
+            {
+                float value = DialogueTextGlitchRules.Hash01(a, b);
+                Assert.AreEqual(value, DialogueTextGlitchRules.Hash01(a, b));
+                Assert.GreaterOrEqual(value, 0f);
+                Assert.Less(value, 1f);
+            }
+        }
+    }
+
+    [Test]
+    public void JitterStep_TimeAcrossRate_ChangesOncePerPeriod()
+    {
+        const float rate = 10f;
+        Assert.AreEqual(0, DialogueTextGlitchRules.JitterStep(0.05f, rate));
+        Assert.AreEqual(0, DialogueTextGlitchRules.JitterStep(0.099f, rate));
+        Assert.AreEqual(1, DialogueTextGlitchRules.JitterStep(0.1f, rate));
+        Assert.AreEqual(2, DialogueTextGlitchRules.JitterStep(2.5f, 0f)); // clamped to MinJitterRate
+    }
+
+    [Test]
+    public void JitterOffset_AnyCharacter_StaysWithinPixels()
+    {
+        const float pixels = 3f;
+        const float verticalRatio = 0.5f;
+        for (int character = 0; character < 30; character++)
+        {
+            UnityEngine.Vector2 offset = DialogueTextGlitchRules.JitterOffset(character, 4, pixels, verticalRatio);
+            Assert.LessOrEqual(UnityEngine.Mathf.Abs(offset.x), pixels);
+            Assert.LessOrEqual(UnityEngine.Mathf.Abs(offset.y), pixels * verticalRatio);
+        }
+        Assert.AreEqual(UnityEngine.Vector2.zero, DialogueTextGlitchRules.JitterOffset(3, 4, 0f, verticalRatio));
+    }
+
+    [Test]
+    public void BurstStrength_InsideBurst_FadesFromOneToZero()
+    {
+        Assert.AreEqual(0f, DialogueTextGlitchRules.BurstStrength(0.9f, 1f, 2f), Tolerance);
+        Assert.AreEqual(1f, DialogueTextGlitchRules.BurstStrength(1f, 1f, 2f), Tolerance);
+        Assert.AreEqual(0.5f, DialogueTextGlitchRules.BurstStrength(1.5f, 1f, 2f), Tolerance);
+        Assert.AreEqual(0f, DialogueTextGlitchRules.BurstStrength(2f, 1f, 2f), Tolerance);
+        Assert.AreEqual(0f, DialogueTextGlitchRules.BurstStrength(1f, 1f, 1f), Tolerance);
+    }
+
+    [Test]
+    public void IsInSlice_YOnOrOutsideEdges_IncludesOnlyInside()
+    {
+        Assert.IsTrue(DialogueTextGlitchRules.IsInSlice(0f, 0f, 10f));
+        Assert.IsTrue(DialogueTextGlitchRules.IsInSlice(10f, 0f, 10f));
+        Assert.IsFalse(DialogueTextGlitchRules.IsInSlice(10.1f, 0f, 10f));
+    }
+
+    // --- TextGlitchSettings --------------------------------------------------
+
+    [Test]
+    public void Validate_InvalidValues_ClampsToValidRanges()
+    {
+        // Serialized field names, as an asset would store them.
+        TextGlitchSettings settings = UnityEngine.JsonUtility.FromJson<TextGlitchSettings>(
+            "{\"_idlePixels\":-2,\"_jitterRate\":0,\"_verticalRatio\":3," +
+            "\"_burstInterval\":{\"x\":4,\"y\":1},\"_burstDuration\":{\"x\":-1,\"y\":-2}," +
+            "\"_burstOffsetPixels\":-5,\"_burstStretch\":9,\"_sliceHeight\":-1}");
+
+        settings.Validate();
+
+        Assert.AreEqual(0f, settings.IdlePixels, Tolerance);
+        Assert.AreEqual(DialogueTextGlitchRules.MinJitterRate, settings.JitterRate, Tolerance);
+        Assert.AreEqual(1f, settings.VerticalRatio, Tolerance);
+        Assert.AreEqual(new UnityEngine.Vector2(4f, 4f), settings.BurstInterval);
+        Assert.AreEqual(UnityEngine.Vector2.zero, settings.BurstDuration);
+        Assert.AreEqual(0f, settings.BurstOffsetPixels, Tolerance);
+        Assert.AreEqual(TextGlitchSettings.MaxBurstStretch, settings.BurstStretch, Tolerance);
+        Assert.AreEqual(0f, settings.SliceHeight, Tolerance);
+    }
+
+    [Test]
+    public void Validate_DefaultValues_LeavesThemUnchanged()
+    {
+        TextGlitchSettings settings = new TextGlitchSettings();
+        UnityEngine.Vector2 interval = settings.BurstInterval;
+        float stretch = settings.BurstStretch;
+
+        settings.Validate();
+
+        Assert.AreEqual(interval, settings.BurstInterval);
+        Assert.AreEqual(stretch, settings.BurstStretch, Tolerance);
+    }
 }

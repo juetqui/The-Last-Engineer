@@ -62,6 +62,8 @@ namespace DialogueSystem
 
         private Coroutine _typingRoutine;
 
+        /// <summary>Text the dialogue is written to; DialogueUI styles it per dialogue.</summary>
+        public TMP_Text Text => _text;
         public bool IsTyping { get; private set; }
         public bool IsPlayingSound { get; private set; }
         AudioClip textCLip;
