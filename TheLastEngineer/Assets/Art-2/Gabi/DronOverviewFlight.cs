@@ -22,7 +22,6 @@ public class DronOverviewFlight : MonoBehaviour
     [SerializeField, Min(0f)] private float _descentDuration = DefaultDescentDuration;
 
     private DronController _drone;
-    private RenderVisibilityToggle _visibility;
     private RoomOverviewController _overview;
 
     private float _currentHeight;
@@ -36,7 +35,6 @@ public class DronOverviewFlight : MonoBehaviour
     private void Awake()
     {
         _drone = GetComponent<DronController>();
-        _visibility = new RenderVisibilityToggle(gameObject);
     }
 
     private void Start()
@@ -64,14 +62,14 @@ public class DronOverviewFlight : MonoBehaviour
         _currentHeight = 0f;
         _toHeight = 0f;
         _isFlying = false;
-        _visibility?.Show();
+        SetHidden(false);
     }
 
     // An inactive drone can't land: never leave the overview locked behind it, nor come back hidden.
     private void OnDisable()
     {
         SetEntryBlocked(false);
-        _visibility?.Show();
+        SetHidden(false);
     }
 
     private void Update()
@@ -110,7 +108,7 @@ public class DronOverviewFlight : MonoBehaviour
         _duration = duration;
 
         // Descending: visible from its first frame.
-        if (height < _fromHeight) _visibility.Show();
+        if (height < _fromHeight) SetHidden(false);
 
         if (duration > 0f)
         {
@@ -126,7 +124,13 @@ public class DronOverviewFlight : MonoBehaviour
     {
         _isFlying = false;
         if (_toHeight <= 0f) SetEntryBlocked(false);
-        else _visibility.Hide();
+        else SetHidden(true);
+    }
+
+    // Shared with the room presence (DronOverviewAnimator): the drone stays hidden while either asks.
+    private void SetHidden(bool hidden)
+    {
+        if (_drone != null) _drone.SetHidden(this, hidden);
     }
 
     private void ApplyHeight(float height)

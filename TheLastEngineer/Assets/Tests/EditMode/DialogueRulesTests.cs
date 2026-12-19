@@ -157,4 +157,53 @@ public class DialogueRulesTests
         Assert.IsTrue(DialogueTriggerRules.CanActivate(false, false, 12f, 10f, 2f));
         Assert.IsTrue(DialogueTriggerRules.CanActivate(false, false, 0f, float.NegativeInfinity, 5f));
     }
+
+    // --- DeathDialogueRules --------------------------------------------------
+
+    [Test]
+    public void ShouldSpeak_MultipleOfN_ReturnsTrue()
+    {
+        Assert.IsFalse(DeathDialogueRules.ShouldSpeak(1, 3, false));
+        Assert.IsFalse(DeathDialogueRules.ShouldSpeak(2, 3, false));
+        Assert.IsTrue(DeathDialogueRules.ShouldSpeak(3, 3, false));
+        Assert.IsFalse(DeathDialogueRules.ShouldSpeak(4, 3, false));
+        Assert.IsTrue(DeathDialogueRules.ShouldSpeak(6, 3, false));
+    }
+
+    [Test]
+    public void ShouldSpeak_FirstDeathOrBadInput_FollowsFlags()
+    {
+        Assert.IsTrue(DeathDialogueRules.ShouldSpeak(1, 3, true));
+        Assert.IsFalse(DeathDialogueRules.ShouldSpeak(2, 3, true));
+        Assert.IsFalse(DeathDialogueRules.ShouldSpeak(0, 1, true));
+        Assert.IsTrue(DeathDialogueRules.ShouldSpeak(2, 0, false), "N below 1 means every death");
+    }
+
+    [Test]
+    public void NextInOrder_AtEndOrEmpty_WrapsOrReturnsNoIndex()
+    {
+        Assert.AreEqual(0, DeathDialogueRules.NextInOrder(DeathDialogueRules.NoIndex, 3));
+        Assert.AreEqual(1, DeathDialogueRules.NextInOrder(0, 3));
+        Assert.AreEqual(0, DeathDialogueRules.NextInOrder(2, 3));
+        Assert.AreEqual(DeathDialogueRules.NoIndex, DeathDialogueRules.NextInOrder(0, 0));
+    }
+
+    [Test]
+    public void NextRandom_WithPrevious_NeverRepeatsIt([Values(0f, 0.3f, 0.5f, 0.99f, 1f)] float random)
+    {
+        for (int previous = 0; previous < 3; previous++)
+        {
+            int next = DeathDialogueRules.NextRandom(previous, 3, random);
+            Assert.AreNotEqual(previous, next);
+            Assert.That(next, Is.InRange(0, 2));
+        }
+    }
+
+    [Test]
+    public void NextRandom_EmptyOrSingleList_ReturnsNoIndexOrZero()
+    {
+        Assert.AreEqual(DeathDialogueRules.NoIndex, DeathDialogueRules.NextRandom(0, 0, 0.5f));
+        Assert.AreEqual(0, DeathDialogueRules.NextRandom(0, 1, 0.5f));
+        Assert.AreEqual(2, DeathDialogueRules.NextRandom(DeathDialogueRules.NoIndex, 3, 0.99f));
+    }
 }
