@@ -25,7 +25,7 @@ public class DoorLightListener : MonoBehaviour
     }
     private void Start()
     {
-        ChangeLights(_door._isOpen);
+        ChangeLights(_door.IsOpen);
     }
     private void ChangeLights(bool enabled)
     {
@@ -44,5 +44,6 @@ public class DoorLightListener : MonoBehaviour
     private void OnDestroy()
     {
         _tween.Stop();
+        if (_door != null) _door.OnOpen -= ChangeLights;
     }
 }

@@ -24,6 +24,10 @@ public class DoorsView : MonoBehaviour
 
     public bool IsLockedClosed => _isLockedClosed;
 
+    // Current state, unlike _isOpen (the authored initial one). Listeners read it to sync in their
+    // Start, since the door may have opened before it.
+    public bool IsOpen { get; private set; }
+
     private void Start()
     {
         if (_isOpen)
@@ -85,6 +89,7 @@ public class DoorsView : MonoBehaviour
 
     private void ApplyState(bool isRunning)
     {
+        IsOpen = isRunning;
         _animator.SetBool("DoorActivated", isRunning);
         OnOpen?.Invoke(isRunning);
 
