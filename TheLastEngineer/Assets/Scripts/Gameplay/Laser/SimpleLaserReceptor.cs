@@ -6,9 +6,10 @@ using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 /// <summary>
-/// A LaserReceptor without particles: it charges and activates by the same rules, but shows its charge
-/// with a UI Image fill, its own emissive color and a Light. All three are read straight from the
-/// current load, so a beam that enters or leaves midway continues from the value shown at that moment.
+/// A simpler LaserReceptor: it charges and activates by the same rules, but shows its charge with a
+/// UI Image fill, its own emissive color and a Light. All three are read straight from the current
+/// load, so a beam that enters or leaves midway continues from the value shown at that moment.
+/// Its particles play when the load starts rising and stop when it starts falling.
 /// While empty, the light pulses between its idle intensities.
 /// </summary>
 public class SimpleLaserReceptor : MonoBehaviour, ILaserReceptor, IActivationSource, IGlitchRequirement
@@ -35,6 +36,10 @@ public class SimpleLaserReceptor : MonoBehaviour, ILaserReceptor, IActivationSou
 
     [Tooltip("Light intensity while fully charged.")]
     [SerializeField, Min(0f)] private float _maxIntensity = 1f;
+
+    [Tooltip("Plays when the load starts rising, stops when it starts falling. Turn its Play On Awake off. " +
+             "Tinted with the palette color of the required state.")]
+    [SerializeField] private ParticleSystem _chargeParticles;
 
     [Header("Idle light pulse (while empty)")]
     [Tooltip("Lowest intensity of the pulse, and the one the light fades to while emptying.")]
@@ -95,6 +100,7 @@ public class SimpleLaserReceptor : MonoBehaviour, ILaserReceptor, IActivationSou
         SetUpMaterial();
         SetUpFillImage();
         SetUpLight();
+        SetUpParticles();
         ApplyLoad();
         StartIdlePulse();
     }
@@ -180,6 +186,20 @@ public class SimpleLaserReceptor : MonoBehaviour, ILaserReceptor, IActivationSou
         AimLight(Empty, _idleMinIntensity);
     }
 
+    private void SetUpParticles()
+    {
+        if (_chargeParticles == null)
+        {
+            Debug.LogWarning($"[SimpleLaserReceptor] {name} has no charge particles assigned.", this);
+            return;
+        }
+
+        ParticleSystem.MainModule main = _chargeParticles.main;
+        Color tint = _chargedColor;
+        tint.a = main.startColor.color.a;
+        main.startColor = tint;
+    }
+
     // Hook for the negative feedback. Lasers notify only when a beam enters, so this logs once per
     // entering beam, never per frame.
     private void OnInvalidLaser(GlitchState emitterState)
@@ -222,6 +242,7 @@ public class SimpleLaserReceptor : MonoBehaviour, ILaserReceptor, IActivationSou
     private IEnumerator LoadRoutine()
     {
         PlayAudio();
+        if (_chargeParticles != null) _chargeParticles.Play();
         _idleTween.Stop();
         AimLight(Full, _maxIntensity);
 
@@ -238,6 +259,7 @@ public class SimpleLaserReceptor : MonoBehaviour, ILaserReceptor, IActivationSou
 
     private IEnumerator UnloadRoutine()
     {
+        if (_chargeParticles != null) _chargeParticles.Stop();
         AimLight(Empty, _idleMinIntensity);
 
         while (_currentLoad > Empty)
