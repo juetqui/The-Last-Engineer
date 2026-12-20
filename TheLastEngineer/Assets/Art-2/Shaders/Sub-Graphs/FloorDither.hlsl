@@ -6,8 +6,8 @@
 //   _DitherVolumeFade    : how hidden each volume slot is (0 = off). A pixel takes the most hidden of its
 //                          floor and every box it falls in. Globals, not material properties: the SRP
 //                          Batcher is unaffected.
-//   Renderers with the "DitherVolumeExcluded" Rendering Layer ignore the volumes (not the floors nor the
-//                          overview). FloorDitherManager sets it from its excluded GameObject layers.
+//   Renderers with the "DitherVolumeExcluded" Rendering Layer ignore the floor fade (not the volumes nor
+//                          the overview). FloorDitherManager sets it from its excluded GameObject layers.
 //   _FloorOccluderPass   : set to 1 by PlayerXRayFeature around its occluder depth pass, so every
 //                          floor that is even partially hidden is discarded there instead of dithered.
 //   _OverviewBoxesWorldToLocal[8] : world -> unit box of each box of the room shown by the Room Overview
@@ -29,8 +29,18 @@ float4 _DitherVolumeFade;
 float4x4 _OverviewBoxesWorldToLocal[OVERVIEW_MAX_BOXES];
 float _OverviewClip;
 
-// Must match VolumeExcludedRenderingLayer in FloorDitherManager.cs.
-#define DITHER_VOLUME_EXCLUDED_LAYER (1u << 4)
+// Must match ExcludedRenderingLayer in FloorDitherManager.cs.
+#define FLOOR_DITHER_EXCLUDED_LAYER (1u << 4)
+
+bool FloorDither_IsExcluded()
+{
+#ifdef SHADERGRAPH_PREVIEW
+    return false;
+#else
+    // Per-draw value, set by Unity from Renderer.renderingLayerMask.
+    return (asuint(unity_RenderingLayer.x) & FLOOR_DITHER_EXCLUDED_LAYER) != 0;
+#endif
+}
 
 // Same 4x4 Bayer thresholds as Shader Graph's Dither node, so the pattern matches the old floor shader.
 static const float FLOOR_DITHER_THRESHOLDS[16] =
@@ -55,12 +65,6 @@ float FloorDither_VolumeFade(float3 positionWS)
     // Uniform branch (same value for every pixel): with no volume dithering, skip the matrix multiplies.
     if (dot(_DitherVolumeFade, 1.0) <= 0.0)
         return 0.0;
-
-#ifndef SHADERGRAPH_PREVIEW
-    // Per-draw value, set by Unity from Renderer.renderingLayerMask.
-    if ((asuint(unity_RenderingLayer.x) & DITHER_VOLUME_EXCLUDED_LAYER) != 0)
-        return 0.0;
-#endif
 
     float fade = 0.0;
     [unroll]
@@ -100,7 +104,8 @@ float FloorDither_OverviewFade(float3 positionWS)
 // Custom Function node is set to Single precision.
 void FloorDither_float(float3 PositionWS, float4 ScreenPosition, out float Visibility)
 {
-    float fade = max(FloorDither_Fade(PositionWS.y), FloorDither_VolumeFade(PositionWS));
+    float floorFade = FloorDither_IsExcluded() ? 0.0 : FloorDither_Fade(PositionWS.y);
+    float fade = max(floorFade, FloorDither_VolumeFade(PositionWS));
     fade = max(fade, FloorDither_OverviewFade(PositionWS));
 
     if (_FloorOccluderPass > 0.5)

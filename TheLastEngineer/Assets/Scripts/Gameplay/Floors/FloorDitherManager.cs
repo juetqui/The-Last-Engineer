@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using PrimeTween;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// Publishes what the floor-dither Sub Graph hides, as shader globals:
@@ -22,8 +23,8 @@ public class FloorDitherManager : MonoBehaviour
     private const float DefaultVolumeEaseDuration = 0.25f;
     private const float DefaultVolumeOpacity = 0.3f;
     private const float InstantStep = 1f;
-    // Rendering Layer "DitherVolumeExcluded" (TagManager). Must match DITHER_VOLUME_EXCLUDED_LAYER in FloorDither.hlsl.
-    private const uint VolumeExcludedRenderingLayer = 1u << 4;
+    // Rendering Layer "DitherVolumeExcluded" (TagManager). Must match FLOOR_DITHER_EXCLUDED_LAYER in FloorDither.hlsl.
+    private const uint ExcludedRenderingLayer = 1u << 4;
 
     private static readonly int CutHeightsId = Shader.PropertyToID("_FloorCutHeights");
     private static readonly int FadeId = Shader.PropertyToID("_FloorFade");
@@ -55,9 +56,12 @@ public class FloorDitherManager : MonoBehaviour
     [SerializeField] private Ease volumeEase = Ease.Linear;
     [SerializeField, Min(0f)] private float volumeEaseDuration = DefaultVolumeEaseDuration;
     [SerializeField, Range(0f, 1f)] private float targetVolumeOpacity = DefaultVolumeOpacity;
-    [Tooltip("Los objetos en estas layers ignoran los DitherVolume (el dither por piso los sigue afectando). " +
+
+    [Header("Exclusion")]
+    [Tooltip("Los objetos en estas layers ignoran el dither por piso (los DitherVolume los siguen afectando). " +
              "Se lee una sola vez al iniciar, segun la layer del objeto que tiene el Renderer; no se ve en el preview.")]
-    [SerializeField] private LayerMask volumeExcludedLayers;
+    [FormerlySerializedAs("volumeExcludedLayers")]
+    [SerializeField] private LayerMask excludedLayers;
 
     [Header("Preview en editor (fuera de Play Mode)")]
     [SerializeField] private bool previewInEditor;
@@ -95,7 +99,7 @@ public class FloorDitherManager : MonoBehaviour
         Shader.SetGlobalVector(CutHeightsId, BuildCutHeights());
         SetFade(TargetFade(startFloor));
         SetCurrentFloor(startFloor);
-        MarkVolumeExcludedRenderers();
+        MarkExcludedRenderers();
     }
 
     private void OnEnable()
@@ -171,15 +175,15 @@ public class FloorDitherManager : MonoBehaviour
     // Shaders can't read a GameObject's layer, so excluded renderers get a Rendering Layer bit that
     // FloorDither.hlsl tests. Runs once: later layer changes and spawned objects are not picked up.
     // Play mode only, so scenes are never modified.
-    private void MarkVolumeExcludedRenderers()
+    private void MarkExcludedRenderers()
     {
-        if (volumeExcludedLayers.value == 0) return;
+        if (excludedLayers.value == 0) return;
 
         var renderers = FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var target in renderers)
         {
-            if ((volumeExcludedLayers.value & (1 << target.gameObject.layer)) != 0)
-                target.renderingLayerMask |= VolumeExcludedRenderingLayer;
+            if ((excludedLayers.value & (1 << target.gameObject.layer)) != 0)
+                target.renderingLayerMask |= ExcludedRenderingLayer;
         }
     }
 
