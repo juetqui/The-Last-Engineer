@@ -12,6 +12,8 @@ public class PlayerModel
     private float _moveSpeed = default, _rotSpeed = default, _teleportSpeed;
     private float _dashSpeed = default, _dashDuration = default, _dashCD = default;
     private float _coyoteTimeCounter = 0f, _coyoteTime = default;
+    // Height lost to gravity since the player left the ground; a coyote-time dash gives it back.
+    private float _fallenHeight = 0f;
 
     private float _gravity = -50f;
     private bool _isDashing = false, _canDash = true, _useGravity = true;
@@ -129,7 +131,10 @@ public class PlayerModel
         if (platformDisplacement != Vector3.zero)
             _cc.Move(platformDisplacement);
 
+        // Measured around this Move only, so a descending platform's displacement doesn't count as falling.
+        float heightBeforeMove = _transform.position.y;
         _cc.Move(horizontal + vertical);
+        _fallenHeight = _cc.isGrounded ? 0f : _fallenHeight + heightBeforeMove - _transform.position.y;
     
         return actualDirection; // Return the actual movement direction for animation
     }
@@ -159,6 +164,7 @@ public class PlayerModel
             {
                 _transform.position = _teleportTargetPos;
                 _velocity = Vector3.zero;
+                _fallenHeight = 0f;
                 _cc.enabled = ccWasEnabled;
                 _isTeleporting = false;
                 _cc.enabled = true;
@@ -207,6 +213,7 @@ public class PlayerModel
         bool wasEnabled = _cc.enabled;
         _cc.enabled = false;
         _transform.position = newPos;
+        _fallenHeight = 0f;
         _cc.enabled = wasEnabled;
     }
 
@@ -221,6 +228,7 @@ public class PlayerModel
         _isTeleporting = false;
         _isDashing = false;
         _velocity = Vector3.zero;
+        _fallenHeight = 0f;
         _platformDisplacement.Consume();
 
         _cc.enabled = false;
@@ -262,6 +270,7 @@ public class PlayerModel
             dashDir = _cameraForward;
 
         RotatePlayer(dashDir);
+        RecoverFallenHeight();
 
         float dashTimer = Time.time;
         _isDashing = true;
@@ -277,6 +286,17 @@ public class PlayerModel
         }
 
         _isDashing = false;
+    }
+
+    // Through Move and not by writing the position, so a ceiling stops it. The fall speed is dropped
+    // too: a dash that ends in the air starts falling from zero.
+    private void RecoverFallenHeight()
+    {
+        if (_fallenHeight > 0f)
+            _cc.Move(Vector3.up * _fallenHeight);
+
+        _fallenHeight = 0f;
+        _velocity.y = 0f;
     }
 
     public IEnumerator DashCD()
