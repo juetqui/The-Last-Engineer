@@ -528,6 +528,8 @@ public class PlayerController : MonoBehaviour, IMovablePassenger, ILaserReceptor
         _teleportDeadzone = null;
     }
     public void PlayTeleportPS() => View.TeleportPS();
+    public void PlayTeleportDissolveSound() => View.TeleportDissolveSound();
+    public void PlayTeleportReintegrateSound() => View.TeleportReintegrateSound();
     #endregion
 
     #region CINEMATIC MANAGEMENT

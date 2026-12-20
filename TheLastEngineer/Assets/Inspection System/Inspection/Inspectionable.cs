@@ -14,6 +14,11 @@ public class Inspectionable : MonoBehaviour, IInteractable, IActivationSource
     [SerializeField] private ParticlesFeedbackManager _positiveFM = default;
     [SerializeField] private ParticlesFeedbackManager _negativeFM = default;
 
+    [Header("Audio")]
+    [Tooltip("Played once when the object is cleaned. Empty = no sound.")]
+    [SerializeField] private AudioClip _cleanedClip;
+    [SerializeField, Range(0f, 1f)] private float _cleanedVolume = 1f;
+
     // Una vez limpio queda limpio: como fuente de activacion nunca vuelve a false.
     private bool _isCleaned = false;
 
@@ -60,12 +65,27 @@ public class Inspectionable : MonoBehaviour, IInteractable, IActivationSource
         _negativeFM.StopParticles();
         _positiveFM.StartParticles();
         OnFinished?.Invoke();
+        PlayCleanedSound();
         OnCleaned?.Invoke();
 
         _isCleaned = true;
         OnActivationChanged?.Invoke(true);
 
         _collider.enabled = false;
+    }
+
+    private void PlayCleanedSound()
+    {
+        if (_cleanedClip == null) return;
+
+        if (SFXManager.Instance == null)
+        {
+            Debug.LogWarning($"{nameof(Inspectionable)} on '{name}': no {nameof(SFXManager)} in the scene, cleaned sound skipped.", this);
+            return;
+        }
+
+        // 2D: the inspection is still open, so this is direct feedback to the player.
+        SFXManager.Instance.PlaySFX(_cleanedClip, transform, _cleanedVolume, is3D: false);
     }
 }
 

@@ -105,4 +105,17 @@ public class PlayerData : ScriptableObject
     public AudioClip emptyHand;
     public AudioClip deathClip;
     public AudioClip fallClip;
+
+    [Tooltip("Suena cuando el jugador empieza a disolverse al teletransportarse.")]
+    [SerializeField] private AudioClip _teleportDissolveClip;
+
+    [Tooltip("Suena cuando el jugador empieza a reintegrarse en la plataforma destino.")]
+    [SerializeField] private AudioClip _teleportReintegrateClip;
+
+    [Tooltip("Volumen de los dos sonidos de teletransporte (disolución y reintegración).")]
+    [SerializeField, Range(0f, 1f)] private float _teleportSoundVolume = 0.125f;
+
+    public AudioClip TeleportDissolveClip => _teleportDissolveClip;
+    public AudioClip TeleportReintegrateClip => _teleportReintegrateClip;
+    public float TeleportSoundVolume => _teleportSoundVolume;
 }

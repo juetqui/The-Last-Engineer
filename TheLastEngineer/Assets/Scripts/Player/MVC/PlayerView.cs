@@ -13,6 +13,8 @@ public class PlayerView
     private Animator _animator = default;
     private AudioSource _walkSource = default, _fxSource = default;
     private AudioClip _walkClip = default, _dashClip = default, _chargedDashClip = default, _liftClip = default, _putDownClip = default, _deathClip = default, _fallClip = default;
+    private AudioClip _teleportDissolveClip = default, _teleportReintegrateClip = default;
+    private readonly float _teleportSoundVolume;
 
     private Color _defaultOutline = new Color(0, 0, 0, 0);
 
@@ -41,6 +43,9 @@ public class PlayerView
         _putDownClip = playerData.putDownClip;
         _deathClip = playerData.deathClip;
         _fallClip = playerData.fallClip;
+        _teleportDissolveClip = playerData.TeleportDissolveClip;
+        _teleportReintegrateClip = playerData.TeleportReintegrateClip;
+        _teleportSoundVolume = playerData.TeleportSoundVolume;
         _moveAnimBlendDampTime = playerData.MoveAnimBlendDampTime;
         _defaultPS = defaultPS;
         _corruptedPS = corruptedPS;
@@ -165,6 +170,18 @@ public class PlayerView
     public void TeleportPS()
     {
         _teleportPS.Play();
+    }
+
+    public void TeleportDissolveSound() => PlayTeleportSound(_teleportDissolveClip);
+
+    public void TeleportReintegrateSound() => PlayTeleportSound(_teleportReintegrateClip);
+
+    private void PlayTeleportSound(AudioClip clip)
+    {
+        // Optional clips: SFXManager reads clip.length, so an empty field would throw.
+        if (clip == null) return;
+
+        SFXManager.Instance.PlaySFX(clip, _playerObj.transform, _teleportSoundVolume, false);
     }
 
     public void StopPS()

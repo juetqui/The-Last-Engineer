@@ -124,6 +124,9 @@ sprites por dispositivo.
      Mientras tanto la pasada de pantalla completa (abajo) los funde progresivamente a negro, así que
      el cambio no se nota. Sin ese feature instalado, estos objetos aparecen/desaparecen de golpe al
      final/inicio de la transición.
+   - **Canvas en World Space** (p. ej. el anillo de `MNT_ReceptorLaser`): misma regla que los
+     renderers, según el rect del Canvas, pero se deshabilita el componente `Canvas` y se vuelve a
+     habilitar al salir (un Canvas no es un `Renderer` ni escribe profundidad).
    En ambos casos lo de afuera sigue proyectando sombras, así que la iluminación de la sala no cambia.
    Limitación: un objeto con URP Lit que cruza el borde de la caja se ve entero (no se puede recortar
    sin el nodo); para recortarlo, pasarlo a S_Objects.

@@ -4,8 +4,9 @@ using Unity.Cinemachine;
 using UnityEngine;
 
 /// <summary>
-/// Once, when the player enters its trigger: switches the camera priorities, holds the player's input
-/// for a delay, then moves this object to a target position, animating the gears meanwhile.
+/// Once, when the player enters its trigger: holds the player's input, switches the camera priorities and,
+/// after a delay, moves this object to a target position, animating the gears meanwhile. On arrival the
+/// input is given back only if <see cref="_returnInputOnArrival"/> is set.
 /// <see cref="AttachPlayer"/> carries the player. No Animator may animate this object's position: it
 /// would overwrite the tween.
 /// </summary>
@@ -26,8 +27,12 @@ public class ElevatorMover : MonoBehaviour
     [SerializeField] private CinemachineCamera _targetCamera;
     [SerializeField] private int _currentCamPriority = RoomCameraSwitcher.InactivePriority;
     [SerializeField] private int _targetCamPriority = RoomCameraSwitcher.DefaultActivePriority;
-    [Tooltip("Seconds between the camera switch and the start of the movement. The player's input is blocked meanwhile.")]
+    [Tooltip("Seconds between the camera switch and the start of the movement. The player's input is already blocked meanwhile.")]
     [SerializeField, Min(MinDuration)] private float _startDelay = 2f;
+
+    [Header("Player Input")]
+    [Tooltip("Give the player's input back when the elevator arrives. If off, it stays blocked until this object is disabled or destroyed: use it when a cinematic or a scene change follows.")]
+    [SerializeField] private bool _returnInputOnArrival = true;
 
     [Header("Gears")]
     [SerializeField] private List<Animator> _gears = new();
@@ -56,10 +61,11 @@ public class ElevatorMover : MonoBehaviour
         }
 
         _hasBeenTriggered = true;
+        BlockInput(player.InputHandler);
+
         _currentCamera.Priority = _currentCamPriority;
         _targetCamera.Priority = _targetCamPriority;
 
-        BlockInput(player.InputHandler);
         _activeTween = Tween.Delay(this, _startDelay, mover => mover.StartMoving());
     }
 
@@ -71,12 +77,19 @@ public class ElevatorMover : MonoBehaviour
 
     private void StartMoving()
     {
-        ReleaseInput();
         SetGearsAnimating(true);
 
         // The end position is read once, so the target may be a child of this object.
         _activeTween = Tween.Position(transform, _target.position, _easeTime, _easeType)
-            .OnComplete(this, mover => mover.SetGearsAnimating(false));
+            .OnComplete(this, mover => mover.Arrive());
+    }
+
+    private void Arrive()
+    {
+        SetGearsAnimating(false);
+
+        if (_returnInputOnArrival)
+            ReleaseInput();
     }
 
     private void BlockInput(InputHandler input)
