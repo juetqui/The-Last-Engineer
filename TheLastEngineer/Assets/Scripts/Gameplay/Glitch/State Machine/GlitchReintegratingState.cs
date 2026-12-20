@@ -59,7 +59,6 @@ public class GlitchReintegratingState : IState, IGlitchInterruptible
         if (_elapsed < _duration + _transitionCD) return;
 
         _isChangingState = true;
-        // g.HologramSwitch(false);
         g.SetParticles(false, 1f);
         g.SetBoolCorrupted(0f);
         g.FSM?.Change(_next);

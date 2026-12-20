@@ -89,8 +89,9 @@ public class Glitcheable : MonoBehaviour, IGlitchSwapTarget, IProximityListener
 
             foreach (var anchor in _newPosList)
             {
-                var meshRenderer = anchor.gameObject.GetComponent<MeshRenderer>();
-                _objectHolograms.Add(meshRenderer);
+                // Some anchors have no hologram (e.g. the stairs prefab).
+                if (anchor.TryGetComponent(out MeshRenderer meshRenderer))
+                    _objectHolograms.Add(meshRenderer);
             }
         }
 

@@ -28,6 +28,9 @@ public class GlitchMovingState : IState
         _elapsed = 0f;
         _duration = t ? t.MoveDuration : 0.5f;
 
+        // Before moving: the closest anchor is still the one being left.
+        g.HologramSwitch(true);
+
         if (g.IsPlatform)
         {
             // Detach from any previous platform so ApplyPose (world-space) doesn't

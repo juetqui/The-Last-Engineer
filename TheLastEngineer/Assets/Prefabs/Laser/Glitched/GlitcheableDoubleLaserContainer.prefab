@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 6185482462152066171}
   - component: {fileID: 5402455697989194345}
   - component: {fileID: 737878923823412714}
-  - component: {fileID: 5244214226035853696}
   - component: {fileID: 9018049923107932072}
   - component: {fileID: 3978133133467071399}
   - component: {fileID: 9012416793114071167}
@@ -19,6 +18,7 @@ GameObject:
   - component: {fileID: 4043270034183087401}
   - component: {fileID: -4509672473723742838}
   - component: {fileID: 3313664715088221678}
+  - component: {fileID: 3306294030636917077}
   m_Layer: 18
   m_Name: GlitcheableDoubleLaserContainer
   m_TagString: Untagged
@@ -110,29 +110,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!136 &5244214226035853696
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2332061995615490714}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.5
-  m_Height: 3
-  m_Direction: 1
-  m_Center: {x: 0, y: 1, z: 0}
 --- !u!114 &9018049923107932072
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -159,7 +136,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   handrails: []
-  _coll: {fileID: 5244214226035853696}
+  _coll: {fileID: 0}
   _renderer: {fileID: 0}
   _ps: {fileID: 1000740667794355204}
   _newPosList:
@@ -330,6 +307,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 147d79da62f9600439f8be5fe8ff4b89, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CristalController
+--- !u!65 &3306294030636917077
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2332061995615490714}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.9636102, y: 2.5052738, z: 2.6845155}
+  m_Center: {x: 0, y: 1.2526369, z: 0}
 --- !u!1 &2594923253240675911
 GameObject:
   m_ObjectHideFlags: 0

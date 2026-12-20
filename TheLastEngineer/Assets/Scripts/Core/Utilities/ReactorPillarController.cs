@@ -5,12 +5,14 @@ using UnityEngine;
 /// Liquid, emissive parts and lights of one reactor pillar. The emissives and lights start Glitched.
 /// While enabled it registers with its <see cref="ReactorCleaningController"/> (a reactor can have many
 /// pillars); on <see cref="ReactorCleaningController.FeedbackStopRequested"/> it turns Clean, with the
-/// reactor's duration and ease, and reports back when the change finishes.
+/// reactor's duration and ease, and reports back when the change finishes. Its optional sound rises with
+/// the change and then fades out on its own.
 /// </summary>
 public class ReactorPillarController : MonoBehaviour
 {
     private const float TransitionStart = 0f;
     private const float TransitionEnd = 1f;
+    private const float Silent = 0f;
 
     private static readonly int LiquidColorId = Shader.PropertyToID("_Liquid_Color");
     private static readonly int FluidColorId = Shader.PropertyToID("_Fluid_Color");
@@ -24,6 +26,14 @@ public class ReactorPillarController : MonoBehaviour
     [Tooltip("Their color is set to Glitched on Awake and turns Clean with the liquid.")]
     [SerializeField] private Light[] _lights;
 
+    [Header("Audio")]
+    [Tooltip("Optional. Played when the pillar starts turning Clean. Its clip must last the rise plus the fade-out, or loop.")]
+    [SerializeField] private AudioSource _audioSource;
+    [Tooltip("Volume reached when the pillar finishes turning Clean (same duration and ease as its color).")]
+    [SerializeField, Range(0f, 1f)] private float _targetVolume = 1f;
+    [Tooltip("Seconds the sound takes to go back to silence right after reaching the target volume.")]
+    [SerializeField, Min(0f)] private float _volumeFadeOutDuration = 1f;
+
     private Color[] _startLiquidColors;
     private Color[] _startFluidColors;
     private Color[] _startEmissiveColors;
@@ -34,6 +44,7 @@ public class ReactorPillarController : MonoBehaviour
     private Color _cleanEmissiveColor;
     private MaterialPropertyBlock _block;
     private Tween _transitionTween;
+    private Sequence _audioSequence;
 
     private void Awake()
     {
@@ -81,6 +92,7 @@ public class ReactorPillarController : MonoBehaviour
     private void OnDisable()
     {
         _transitionTween.Stop();
+        StopTransitionSound();
         if (_reactorCleaning == null) return;
         _reactorCleaning.FeedbackStopRequested -= HandleStopRequested;
         _reactorCleaning.UnregisterStopParticipant(this);
@@ -88,6 +100,8 @@ public class ReactorPillarController : MonoBehaviour
 
     private void HandleStopRequested()
     {
+        PlayTransitionSound(_reactorCleaning.PillarColorDuration, _reactorCleaning.PillarEase);
+
         Tween transition = TransitionToClean(_reactorCleaning.PillarColorDuration, _reactorCleaning.PillarEase);
         if (transition.isAlive)
             transition.OnComplete(this, pillar => pillar.ReportStopToReactor());
@@ -98,6 +112,27 @@ public class ReactorPillarController : MonoBehaviour
     private void ReportStopToReactor()
     {
         if (_reactorCleaning != null) _reactorCleaning.ReportFeedbackStopped(this);
+    }
+
+    // Rises with the color change, then fades out on its own: the report to the reactor doesn't wait for it.
+    private void PlayTransitionSound(float riseDuration, Ease ease)
+    {
+        if (_audioSource == null) return;
+
+        _audioSequence.Stop();
+        _audioSource.volume = Silent;
+        _audioSource.Play();
+
+        _audioSequence = Sequence.Create()
+            .Chain(Tween.AudioVolume(_audioSource, Silent, _targetVolume, riseDuration, ease))
+            .Chain(Tween.AudioVolume(_audioSource, _targetVolume, Silent, _volumeFadeOutDuration, ease))
+            .OnComplete(_audioSource, source => source.Stop());
+    }
+
+    private void StopTransitionSound()
+    {
+        _audioSequence.Stop();
+        if (_audioSource != null) _audioSource.Stop();
     }
 
     // Moves every liquid and emissive from its current color to the palette's Clean color.

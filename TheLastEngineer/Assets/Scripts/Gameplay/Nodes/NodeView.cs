@@ -5,6 +5,7 @@ public class NodeView
     private Renderer _renderer = default;
     private Collider _collider = default;
     private Outline _outline = default;
+    private Light _light = default;
     private Color _outlineColor;
     private bool _isReseting = false;
     Animator _myAnimator;
@@ -16,7 +17,7 @@ public class NodeView
 
     public bool IsReseting { get { return _isReseting; } }
 
-    public NodeView(Renderer renderer, Collider collider, Outline outline, Color outlineColor, Animator animator, ParticleSystem[] particles)
+    public NodeView(Renderer renderer, Collider collider, Outline outline, Color outlineColor, Animator animator, ParticleSystem[] particles, Light light)
     {
         _renderer = renderer;
         _collider = collider;
@@ -24,6 +25,7 @@ public class NodeView
         _outlineColor = outlineColor;
         _myAnimator = animator;
         _particles = particles ?? System.Array.Empty<ParticleSystem>();
+        _light = light;
     }
 
     public void OnStart()
@@ -37,6 +39,7 @@ public class NodeView
         _currentType = nodeType;
         _renderer.material.SetColor("_EmissiveColor", currentOutline);
         _outline.OutlineColor = currentOutline;
+        SetLightColor(currentOutline);
 
         RefreshFX();
     }
@@ -53,6 +56,21 @@ public class NodeView
         if (_collider.enabled == onOff) return;
 
         _collider.enabled = onOff;
+    }
+
+    // Not every node prefab has a light.
+    public void EnableLight(bool onOff)
+    {
+        if (_light == null || _light.enabled == onOff) return;
+
+        _light.enabled = onOff;
+    }
+
+    public void SetLightColor(Color color)
+    {
+        if (_light == null) return;
+
+        _light.color = color;
     }
 
     #region Animation control

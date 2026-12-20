@@ -26,9 +26,13 @@ public class PlayerDissolvingState : IPlayerState
         {
             _timer = 0f;
             _player.SetCollisions(false);
+            _player.PlayTeleportDissolveSound();
         }
         else
+        {
             _timer = 1f;
+            _player.PlayTeleportReintegrateSound();
+        }
 
         _player.PlayTeleportPS();
     }

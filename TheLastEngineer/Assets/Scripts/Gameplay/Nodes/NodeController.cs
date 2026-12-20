@@ -26,6 +26,7 @@ public class NodeController : MonoBehaviour, IInteractable, IProximityListener
     private ParticleSystem[] _particles = new ParticleSystem[2];
     private Color _currentColor = default;
     private Outline _outline = default;
+    private Light _light = default;
     #endregion
 
     [Header("SHADER")]
@@ -47,6 +48,7 @@ public class NodeController : MonoBehaviour, IInteractable, IProximityListener
         _animator = GetComponent<Animator>();
         _outline = GetComponentInChildren<Outline>();
         _particles = GetComponentsInChildren<ParticleSystem>();
+        _light = GetComponentInChildren<Light>(true);
         _originalShader = _renderer.material.shader;
 
         _glitch = GlitchComponent.Ensure(gameObject);
@@ -55,7 +57,8 @@ public class NodeController : MonoBehaviour, IInteractable, IProximityListener
         _currentColor = ResolveColor(Level);
 
         _nodeModel = new NodeModel(transform);
-        _nodeView = new NodeView(_renderer, _collider, _outline, _currentColor, _animator, _particles);
+        _nodeView = new NodeView(_renderer, _collider, _outline, _currentColor, _animator, _particles, _light);
+        _nodeView.SetLightColor(_currentColor);
     }
 
     protected void Start()
@@ -121,6 +124,9 @@ public class NodeController : MonoBehaviour, IInteractable, IProximityListener
 
         if (newParent != null) _isChildren = true;
         else _isChildren = false;
+
+        // Only a node lying in the world is lit: in the player's hand or plugged in, it has a parent.
+        _nodeView.EnableLight(!_isChildren);
 
         if (newParent != null && newScale != default)
             _nodeModel.SetPos(newPos, Level, newParent, newScale, newRot);
