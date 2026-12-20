@@ -13,6 +13,11 @@ public class ScannerController : MonoBehaviour
     [SerializeField] private float _easeTime = 1f;
     [SerializeField] private Ease _easeType = Ease.Linear;
 
+    [Header("Audio")]
+    [Tooltip("Played once when the scan starts expanding. Empty = no sound.")]
+    [SerializeField] private AudioClip _scanClip;
+    [SerializeField, Range(0f, 1f)] private float _scanVolume = 1f;
+
     private CorruptionGenerator _corruptionGenerator = default;
 
     private Tween _scanTween = default;
@@ -64,8 +69,23 @@ public class ScannerController : MonoBehaviour
         InspectionSystem.Instance.OnResetRot -= StartScanning;
 
         _scanTween.Stop();
+        PlayScanSound();
         _scanTween = Tween.Scale(transform, Vector3.one * _startScale, Vector3.one * _targetScale, _easeTime, _easeType)
             .OnComplete(this, scanner => scanner.FinishScanning());
+    }
+
+    private void PlayScanSound()
+    {
+        if (_scanClip == null) return;
+
+        if (SFXManager.Instance == null)
+        {
+            Debug.LogWarning($"{nameof(ScannerController)} on '{name}': no {nameof(SFXManager)} in the scene, scan sound skipped.", this);
+            return;
+        }
+
+        // 2D: the inspection is still open, so this is direct feedback to the player.
+        SFXManager.Instance.PlaySFX(_scanClip, transform, _scanVolume, is3D: false);
     }
 
     private void FinishScanning()
