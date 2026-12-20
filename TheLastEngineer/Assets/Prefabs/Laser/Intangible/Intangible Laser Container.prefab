@@ -20063,7 +20063,6 @@ GameObject:
   - component: {fileID: 8261887094396669469}
   - component: {fileID: 924799230573061962}
   - component: {fileID: 2932598511418611939}
-  - component: {fileID: 6766446035251111120}
   - component: {fileID: 2271831401347095692}
   - component: {fileID: 1633317583553940241}
   - component: {fileID: 7193588879140948338}
@@ -20073,6 +20072,7 @@ GameObject:
   - component: {fileID: 2600076812838922236}
   - component: {fileID: 5066006861131458179}
   - component: {fileID: 3843232976603625686}
+  - component: {fileID: 8677736013917051603}
   m_Layer: 8
   m_Name: IntangibleLaser
   m_TagString: Untagged
@@ -20156,29 +20156,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!136 &6766446035251111120
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8489358945929928165}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.5
-  m_Height: 3
-  m_Direction: 1
-  m_Center: {x: 0, y: 1, z: 0}
 --- !u!114 &2271831401347095692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20204,7 +20181,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09c5b9dba0a5f5b40a45ea6a5956d78f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Intangible
-  _coll: {fileID: 6766446035251111120}
+  _coll: {fileID: 8677736013917051603}
   _renderer: {fileID: 2932598511418611939}
   _vfx: {fileID: 5066006861131458179}
   _defaultLayer:
@@ -20388,7 +20365,7 @@ VisualEffect:
   m_PropertySheet:
     m_Float:
       m_Array:
-      - m_Value: 1
+      - m_Value: 0
         m_Name: RepelWeight
         m_Overridden: 1
       - m_Value: 1.25
@@ -20485,6 +20462,27 @@ VFXRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
+--- !u!65 &8677736013917051603
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8489358945929928165}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.0077233, y: 2.505274, z: 2.7916296}
+  m_Center: {x: 0, y: 1.252637, z: 0}
 --- !u!1001 &2423975860083007785
 PrefabInstance:
   m_ObjectHideFlags: 0

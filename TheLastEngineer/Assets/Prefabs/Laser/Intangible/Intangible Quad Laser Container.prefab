@@ -39808,7 +39808,6 @@ GameObject:
   - component: {fileID: 8483232978440947337}
   - component: {fileID: 1460407605714096719}
   - component: {fileID: 8338879157121652953}
-  - component: {fileID: 3932121582926336840}
   - component: {fileID: 3264253968414851856}
   - component: {fileID: 4589612656377471497}
   - component: {fileID: 2499405211144282826}
@@ -39817,6 +39816,7 @@ GameObject:
   - component: {fileID: 3841881943415958167}
   - component: {fileID: 822110696398709622}
   - component: {fileID: 2689291213708349747}
+  - component: {fileID: 8668093022994062329}
   m_Layer: 8
   m_Name: IntangibleQuadLaser
   m_TagString: Untagged
@@ -39909,29 +39909,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!136 &3932121582926336840
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5674257330418992014}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.5
-  m_Height: 3
-  m_Direction: 1
-  m_Center: {x: 0, y: 1, z: 0}
 --- !u!114 &3264253968414851856
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -39957,7 +39934,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09c5b9dba0a5f5b40a45ea6a5956d78f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Intangible
-  _coll: {fileID: 3932121582926336840}
+  _coll: {fileID: 8668093022994062329}
   _renderer: {fileID: 8338879157121652953}
   _vfx: {fileID: 822110696398709622}
   _defaultLayer:
@@ -39981,6 +39958,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4c966934408902147aef75b87fe06f0c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _laserRecived: 0
 --- !u!114 &884625401824313264
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -40225,6 +40203,27 @@ VFXRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
+--- !u!65 &8668093022994062329
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5674257330418992014}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.9636097, y: 2.5052738, z: 2.7606242}
+  m_Center: {x: -0.0040851235, y: 1.2526369, z: -0.00483489}
 --- !u!1 &5877469064929705079
 GameObject:
   m_ObjectHideFlags: 0
