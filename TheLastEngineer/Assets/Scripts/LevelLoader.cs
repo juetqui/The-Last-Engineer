@@ -51,11 +51,11 @@ public class LevelLoader : MonoBehaviour
 
     private void Awake()
     {
-        // La instancia duplicada se destruye y corta aca: sin el return seguiria
-        // ejecutando (Awake y Start) sobre un objeto que ya esta marcado para destruirse.
+        // The duplicate is switched off, not destroyed: scene UnityEvents wired to it would silently
+        // do nothing on a destroyed target. SetScene forwards their calls to the surviving loader.
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
+            gameObject.SetActive(false);
             return;
         }
 
@@ -128,8 +128,15 @@ public class LevelLoader : MonoBehaviour
         _asyncScene = null;
     }
 
+    /// <summary>Loads a scene with the loading screen. Safe on a scene's duplicate loader: it forwards to <see cref="Instance"/>.</summary>
     public void SetScene(string scene)
     {
+        if (Instance != null && Instance != this)
+        {
+            Instance.SetScene(scene);
+            return;
+        }
+
         if (_isLoading) return;
 
         // Checked before holding the input: a load that can't start would never give it back.
