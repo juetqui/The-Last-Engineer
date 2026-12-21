@@ -15,6 +15,8 @@
 //                          outside, so all 8 are tested without a count). Must match MaxRoomBoxes in C#.
 //   _OverviewClip        : how hidden everything outside those boxes is (0 = off, 1 = gone). It keeps casting
 //                          shadows, so the room's lighting doesn't change while the outside disappears.
+//                          Inside the boxes the floor fade is lifted by the same amount: while overviewing,
+//                          the box height decides what shows, not the floor cuts (the volumes still apply).
 // Unset globals are 0, which means every floor is visible: scenes without a manager look normal.
 
 #ifndef FLOOR_DITHER_INCLUDED
@@ -77,15 +79,17 @@ float FloorDither_VolumeFade(float3 positionWS)
     return fade;
 }
 
-float FloorDither_OverviewFade(float3 positionWS)
+// floorFade adjusted for the Room Overview Mode: lifted inside the room, raised to hidden outside it.
+float FloorDither_ApplyOverview(float3 positionWS, float floorFade)
 {
     // Uniform branch: outside the Room Overview Mode this costs nothing.
     if (_OverviewClip <= 0.0)
-        return 0.0;
+        return floorFade;
 
 #if defined(SHADERPASS) && defined(SHADERPASS_SHADOWCASTER) && (SHADERPASS == SHADERPASS_SHADOWCASTER)
-    // The outside keeps casting shadows into the room.
-    return 0.0;
+    // Shadows stay as they are in gameplay: the outside keeps casting into the room, and the floors
+    // hidden by the floor fade still cast none.
+    return floorFade;
 #else
     // Inside the room = inside any of its boxes.
     float inside = 0.0;
@@ -95,7 +99,7 @@ float FloorDither_OverviewFade(float3 positionWS)
         float3 local = mul(_OverviewBoxesWorldToLocal[i], float4(positionWS, 1.0)).xyz;
         inside = max(inside, all(abs(local) <= 0.5) ? 1.0 : 0.0);
     }
-    return (1.0 - inside) * _OverviewClip;
+    return lerp(max(floorFade, _OverviewClip), floorFade * (1.0 - _OverviewClip), inside);
 #endif
 }
 
@@ -105,8 +109,7 @@ float FloorDither_OverviewFade(float3 positionWS)
 void FloorDither_float(float3 PositionWS, float4 ScreenPosition, out float Visibility)
 {
     float floorFade = FloorDither_IsExcluded() ? 0.0 : FloorDither_Fade(PositionWS.y);
-    float fade = max(floorFade, FloorDither_VolumeFade(PositionWS));
-    fade = max(fade, FloorDither_OverviewFade(PositionWS));
+    float fade = max(FloorDither_ApplyOverview(PositionWS, floorFade), FloorDither_VolumeFade(PositionWS));
 
     if (_FloorOccluderPass > 0.5)
     {

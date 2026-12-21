@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.VFX;
 
 /// <summary>
 /// Hides what lies outside the overviewed room (the union of its boxes), in two layers:
@@ -10,6 +11,9 @@ using UnityEngine;
 ///    fullscreen blackout pass fades them meanwhile, so neither switch is visible. World-space
 ///    canvases follow the same rule but are disabled: they are not Renderers, and they write no
 ///    depth, so the blackout pass judges their pixels by what is behind them.
+///    Particle and VFX effects write no depth either, and their bounds cover the whole fall or
+///    drift: one emitted on the floor above reaches into the room's box. They are judged by where
+///    their emitter is, and not drawn at all while hidden.
 /// Both keep shadows, so the room's lighting doesn't change. Nothing is modified permanently:
 /// <see cref="End"/> clears the globals and restores every renderer and canvas.
 /// </summary>
@@ -26,6 +30,7 @@ public sealed class RoomOverviewOutsideMask
 
     private readonly ShadowsOnlyRendererOverride _hiddenObjects = new ShadowsOnlyRendererOverride();
     private readonly List<Renderer> _outside = new List<Renderer>();
+    private readonly List<Renderer> _hiddenEffects = new List<Renderer>();
     private readonly List<Canvas> _hiddenCanvases = new List<Canvas>();
     private readonly Vector3[] _canvasCorners = new Vector3[4];
     private readonly List<Bounds> _visibleBounds = new List<Bounds>(RoomOverviewFramingRules.MaxRoomBoxes);
@@ -98,14 +103,33 @@ public sealed class RoomOverviewOutsideMask
         for (int i = 0; i < renderers.Length; i++)
         {
             Renderer renderer = renderers[i];
-            if (renderer != null && !TouchesVisibleArea(renderer.bounds))
+            if (renderer == null) continue;
+
+            if (IsEffect(renderer))
+            {
+                if (!IsInVisibleArea(renderer.transform.position)) HideEffect(renderer);
+            }
+            else if (!TouchesVisibleArea(renderer.bounds))
+            {
                 _outside.Add(renderer);
+            }
         }
 
         _hiddenObjects.Apply(_outside);
         _outside.Clear();
 
         HideCanvasesOutside();
+    }
+
+    private static bool IsEffect(Renderer renderer) => renderer is ParticleSystemRenderer or VFXRenderer;
+
+    // Only those drawn now, so restoring never shows one that something else had hidden.
+    private void HideEffect(Renderer renderer)
+    {
+        if (renderer.forceRenderingOff) return;
+
+        renderer.forceRenderingOff = true;
+        _hiddenEffects.Add(renderer);
     }
 
     // Only world-space canvases that are enabled now, so restoring never turns on one that was off.
@@ -129,6 +153,12 @@ public sealed class RoomOverviewOutsideMask
         _objectsHidden = false;
         _hiddenObjects.Restore();
 
+        for (int i = 0; i < _hiddenEffects.Count; i++)
+        {
+            if (_hiddenEffects[i] != null) _hiddenEffects[i].forceRenderingOff = false;
+        }
+        _hiddenEffects.Clear();
+
         for (int i = 0; i < _hiddenCanvases.Count; i++)
         {
             if (_hiddenCanvases[i] != null) _hiddenCanvases[i].enabled = true;
@@ -151,6 +181,15 @@ public sealed class RoomOverviewOutsideMask
         for (int i = 0; i < _visibleBounds.Count; i++)
         {
             if (bounds.Intersects(_visibleBounds[i])) return true;
+        }
+        return false;
+    }
+
+    private bool IsInVisibleArea(Vector3 point)
+    {
+        for (int i = 0; i < _visibleBounds.Count; i++)
+        {
+            if (_visibleBounds[i].Contains(point)) return true;
         }
         return false;
     }
