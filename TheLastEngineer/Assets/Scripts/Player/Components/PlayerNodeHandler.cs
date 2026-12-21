@@ -9,6 +9,19 @@ public class PlayerNodeHandler : MonoBehaviour
     [SerializeField] private Transform _attachPos;
     [SerializeField] private Transform _dropPos;
 
+    [Header("DROP PLACEMENT")]
+    [Tooltip("Distance the dropped node moves back toward the player per attempt while its spot is occupied.")]
+    [SerializeField] private float _dropStep = 0.1f;
+    [Tooltip("Shrinks the checked radius so a node merely touching a wall still counts as free.")]
+    [SerializeField] private float _dropSkin = 0.02f;
+    [Tooltip("Lifts the bottom of the checked capsule so the floor and small steps don't block the drop.")]
+    [SerializeField] private float _dropFloorClearance = 0.2f;
+
+    private const string NodesLayerName = "Nodes";
+    private const int DropOverlapBufferSize = 16;
+    private readonly Collider[] _dropOverlapBuffer = new Collider[DropOverlapBufferSize];
+    private int _dropBlockMask;
+
     private PlayerView _view;
     private NodeController _node;
     private Coroutine _corruptionRoutine;
@@ -37,6 +50,11 @@ public class PlayerNodeHandler : MonoBehaviour
 
         AttachTransform = _attachPos;
         AttachPos = _attachPos.localPosition;
+
+        // Every solid layer blocks a drop except other nodes: dropping next to one is fine.
+        _dropBlockMask = Physics.DefaultRaycastLayers;
+        int nodesLayer = LayerMask.NameToLayer(NodesLayerName);
+        if (nodesLayer >= 0) _dropBlockMask &= ~(1 << nodesLayer);
     }
 
     public void Pick(NodeController node)
@@ -61,9 +79,23 @@ public class PlayerNodeHandler : MonoBehaviour
         _node.OnUpdatedNodeType -= OnNodeTypeUpdated;
 
         if (isDropping)
-            _node.Attach(_dropPos.position);
+            _node.Attach(ResolveDropPosition());
 
         ResetNode();
+    }
+
+    private Vector3 ResolveDropPosition()
+    {
+        Vector3 dropPos = _dropPos.position;
+
+        if (_node.Collider is not CapsuleCollider capsule)
+        {
+            Debug.LogWarning($"[PlayerNodeHandler] {_node.name} has no CapsuleCollider; dropped without an overlap check.", _node);
+            return dropPos;
+        }
+
+        return NodeDropPlacement.Resolve(capsule, dropPos, transform.position, _dropBlockMask, transform,
+            _dropStep, _dropSkin, _dropFloorClearance, _dropOverlapBuffer);
     }
 
     private void ResetNode()

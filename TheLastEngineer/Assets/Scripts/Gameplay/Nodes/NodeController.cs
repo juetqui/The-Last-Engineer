@@ -10,6 +10,8 @@ public class NodeController : MonoBehaviour, IInteractable, IProximityListener
     public bool RequiresHoldInteraction => false;
     #endregion
 
+    public Collider Collider => _collider;
+
     // El nivel ya no vive acá: la fuente de verdad es el GlitchComponent del mismo GameObject.
     // Este controller solo escucha sus cambios y los traduce a color, animación y FX.
     private GlitchComponent _glitch = default;
